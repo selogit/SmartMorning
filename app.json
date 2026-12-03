@@ -45,10 +45,11 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Aparat służy do zeskanowania Twojego kodu, który wyłącza budzik.",
+          "cameraPermission": "Aparat służy do zeskanowania kodu, który wyłącza budzik, i do zdjęcia lodówki w module Kuchnia AI.",
           "recordAudioAndroid": false
         }
       ],
+      "expo-secure-store",
       "./plugins/withAlarmSound",
       "./plugins/withLocalSdk",
       "./plugins/withNotifeeRepo",

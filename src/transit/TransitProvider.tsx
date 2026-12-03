@@ -4,6 +4,7 @@ import { PlannedTrain, PlkDisruption, TrainLive, disruptionsAt, liveAtStation, t
 import { ZtmDeparture, ZtmStop, ZtmVehicle, departures, fetchStops, vehicles } from './ztm';
 import { pickTrain, trainStatus, ztmStatus } from './status';
 import { TransitSettings, Trip, TripStatus } from './types';
+import { useApiKeys } from '../settings/KeysProvider';
 
 const KEY = 'transit';
 const CACHE_KEY = 'transit-cache';
@@ -25,7 +26,6 @@ interface DayCache {
 
 interface TransitContextValue {
   settings: TransitSettings;
-  setKeys: (keys: { plkKey?: string; ztmKey?: string }) => void;
   addTrip: (trip: Trip) => void;
   removeTrip: (id: string) => void;
   statuses: Record<string, TripStatus>;
@@ -58,11 +58,20 @@ export function TransitProvider({ children }: { children: React.ReactNode }) {
   const alerts = useRef<{ at: number; key: string; list: PlkDisruption[] }>({ at: 0, key: '', list: [] });
   const stopsMemo = useRef<ZtmStop[] | null>(null);
   const busy = useRef(false);
+  const { keys, loaded: keysLoaded } = useApiKeys();
+  const keysRef = useRef(keys);
+  keysRef.current = keys;
+  const keysLoadedRef = useRef(keysLoaded);
+  keysLoadedRef.current = keysLoaded;
+  const pending = useRef(false);
 
   useEffect(() => {
     Promise.all([AsyncStorage.getItem(KEY), AsyncStorage.getItem(CACHE_KEY)])
       .then(([s, c]) => {
-        if (s) setSettings({ trips: [], ...JSON.parse(s) });
+        if (s) {
+          const { plkKey: _p, ztmKey: _z, ...rest } = JSON.parse(s);
+          setSettings({ trips: [], ...rest });
+        }
         if (c) {
           const parsed: DayCache = JSON.parse(c);
           if (parsed.date === today()) cache.current = parsed;
@@ -81,7 +90,12 @@ export function TransitProvider({ children }: { children: React.ReactNode }) {
 
   const refresh = useCallback(async (force = false) => {
     if (busy.current) return;
-    const { trips, plkKey, ztmKey } = settingsRef.current;
+    if (!keysLoadedRef.current) {
+      pending.current = true;
+      return;
+    }
+    const { trips } = settingsRef.current;
+    const { plk: plkKey, ztm: ztmKey } = keysRef.current;
     if (trips.length === 0) return;
     busy.current = true;
     setRefreshing(true);
@@ -94,7 +108,7 @@ export function TransitProvider({ children }: { children: React.ReactNode }) {
 
     // --- Pociągi (PLK)
     const trainTrips = trips.filter(t => t.kind === 'train');
-    if (trainTrips.length && !plkKey) trainTrips.forEach(t => fail(t, 'Dodaj klucz PLK w ustawieniach dojazdu'));
+    if (trainTrips.length && !plkKey) trainTrips.forEach(t => fail(t, 'Dodaj klucz PLK w Ustawieniach → Klucze API'));
     else if (trainTrips.length && plkKey) {
       const liveFresh = !force && now.getTime() - live.current.at < LIVE_MIN_MS;
       if (!liveFresh) live.current = { at: now.getTime(), byStation: {} };
@@ -131,7 +145,7 @@ export function TransitProvider({ children }: { children: React.ReactNode }) {
 
     // --- Autobusy i tramwaje (ZTM)
     const ztmTrips = trips.filter(t => t.kind === 'ztm');
-    if (ztmTrips.length && !ztmKey) ztmTrips.forEach(t => fail(t, 'Dodaj klucz ZTM (dane.um.warszawa.pl) w ustawieniach dojazdu'));
+    if (ztmTrips.length && !ztmKey) ztmTrips.forEach(t => fail(t, 'Dodaj klucz ZTM (dane.um.warszawa.pl) w Ustawieniach → Klucze API'));
     else if (ztmTrips.length && ztmKey) {
       const byLine: Record<string, ZtmVehicle[] | null> = {};
       for (const trip of ztmTrips) {
@@ -162,6 +176,20 @@ export function TransitProvider({ children }: { children: React.ReactNode }) {
     busy.current = false;
   }, []);
 
+  // Odświeżenie poproszone przed wczytaniem kluczy wykonujemy, gdy już są.
+  const keySig = `${keys.plk ?? ''}|${keys.ztm ?? ''}`;
+  const lastSig = useRef<string | null>(null);
+  useEffect(() => {
+    if (!keysLoaded) return;
+    const changed = lastSig.current !== null && lastSig.current !== keySig;
+    lastSig.current = keySig;
+    if (changed) live.current = { at: 0, byStation: {} };
+    if (pending.current || (changed && settingsRef.current.trips.length)) {
+      pending.current = false;
+      refresh(true);
+    }
+  }, [keysLoaded, keySig, refresh]);
+
   const loadStops = useCallback(async () => {
     if (stopsMemo.current) return stopsMemo.current;
     try {
@@ -176,8 +204,8 @@ export function TransitProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // brak pamięci podręcznej — pobierzemy
     }
-    const key = settingsRef.current.ztmKey;
-    if (!key) throw new Error('Najpierw dodaj klucz ZTM');
+    const key = keysRef.current.ztm;
+    if (!key) throw new Error('Najpierw dodaj klucz ZTM w Ustawieniach → Klucze API');
     const stops = await fetchStops(key);
     stopsMemo.current = stops;
     // Zwięzły zapis (tablice zamiast obiektów) — kilka tysięcy słupków mieści się w limicie AsyncStorage.
@@ -190,10 +218,6 @@ export function TransitProvider({ children }: { children: React.ReactNode }) {
 
   const value: TransitContextValue = {
     settings,
-    setKeys: keys => {
-      persist({ ...settingsRef.current, ...keys });
-      live.current = { at: 0, byStation: {} };
-    },
     addTrip: trip => persist({ ...settingsRef.current, trips: [...settingsRef.current.trips, trip] }),
     removeTrip: id => {
       persist({ ...settingsRef.current, trips: settingsRef.current.trips.filter(t => t.id !== id) });

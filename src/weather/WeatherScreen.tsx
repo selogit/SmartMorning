@@ -22,6 +22,7 @@ import { searchPlaces } from './api';
 import { codeInfo } from './codes';
 import { adviceFor, hhmm, morningWindow, round } from './advice';
 import { WeatherPlace } from './types';
+import { KeysLink } from '../settings/ApiKeysSection';
 
 const WEEKDAYS = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'];
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -111,10 +112,8 @@ function PlaceSearch({ apiKey, onPick, onCancel }: { apiKey?: string; onPick: (p
 
 export default function WeatherScreen() {
   const bottomInset = useSafeAreaInsets().bottom;
-  const { place, forecast, fetchedAt, loading, error, apiKey, refresh, setPlace, setApiKey } = useWeather();
+  const { place, forecast, fetchedAt, loading, error, apiKey, refresh, setPlace } = useWeather();
   const [searching, setSearching] = useState(false);
-  const [keyOpen, setKeyOpen] = useState(false);
-  const [keyDraft, setKeyDraft] = useState(apiKey ?? '');
 
   const goHome = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
@@ -243,40 +242,9 @@ export default function WeatherScreen() {
           </>
         )}
 
-        <TouchableOpacity style={s.keyToggle} onPress={() => setKeyOpen(o => !o)}>
-          <Text style={s.keyToggleText}>
-            Klucz API Open-Meteo {apiKey ? '· ustawiony' : '(opcjonalny)'} {keyOpen ? '▲' : '▼'}
-          </Text>
-        </TouchableOpacity>
-        {keyOpen && (
-          <View style={s.keyBox}>
-            <Text style={s.keyHint}>
-              Do użytku prywatnego klucz nie jest potrzebny. Po wpisaniu klucza aplikacja korzysta z płatnego API
-              (customer-api.open-meteo.com).
-            </Text>
-            <TextInput
-              style={s.keyInput}
-              value={keyDraft}
-              onChangeText={setKeyDraft}
-              placeholder="wklej klucz"
-              placeholderTextColor={MUTED}
-              autoCapitalize="none"
-              autoCorrect={false}
-              secureTextEntry
-              selectionColor={INK}
-            />
-            <TouchableOpacity
-              style={s.keySave}
-              onPress={() => {
-                setApiKey(keyDraft);
-                setKeyOpen(false);
-                Keyboard.dismiss();
-              }}
-            >
-              <Text style={s.keySaveText}>{keyDraft.trim() ? 'Zapisz klucz' : 'Usuń klucz'}</Text>
-            </TouchableOpacity>
-          </View>
-        )}
+        <View style={s.keyLink}>
+          <KeysLink ids={['openMeteo']} />
+        </View>
 
         <TouchableOpacity onPress={() => Linking.openURL('https://open-meteo.com/')}>
           <Text style={s.attribution}>Dane pogodowe: Open-Meteo.com (CC BY 4.0)</Text>
@@ -411,21 +379,7 @@ const s = StyleSheet.create({
   loadingBox: { paddingVertical: 48, alignItems: 'center' },
   loadingText: { fontSize: 15, color: MUTED, fontWeight: '700' },
 
-  keyToggle: { marginTop: 28, paddingVertical: 8 },
-  keyToggleText: { fontSize: 13, fontWeight: '800', color: MUTED },
-  keyBox: { borderWidth: LINE, borderColor: INK, backgroundColor: WHITE, padding: 12 },
-  keyHint: { fontSize: 13, color: MUTED, lineHeight: 19 },
-  keyInput: {
-    borderWidth: LINE,
-    borderColor: INK,
-    marginTop: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 16,
-    color: INK,
-  },
-  keySave: { marginTop: 10, backgroundColor: YELLOW, borderWidth: LINE, borderColor: INK, paddingVertical: 12, alignItems: 'center' },
-  keySaveText: { fontSize: 15, fontWeight: '900', color: INK },
+  keyLink: { marginTop: 28 },
 
   attribution: { fontSize: 12, color: MUTED, marginTop: 16, textDecorationLine: 'underline' },
 });

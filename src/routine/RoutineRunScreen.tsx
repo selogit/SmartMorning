@@ -28,6 +28,7 @@ import { useTransit } from '../transit/TransitProvider';
 import { useMusic } from '../music/MusicProvider';
 import StepTimer from './StepTimer';
 import ChecklistStep from './ChecklistStep';
+import KitchenStep from '../kitchen/KitchenStep';
 import { openMusic, serviceLabel } from '../music/services';
 
 const tabular = ['tabular-nums' as const];
@@ -83,6 +84,7 @@ export default function RoutineRunScreen() {
   const isNewsStep = current?.kind === 'news';
   const isTransitStep = current?.kind === 'transit';
   const isChecklistStep = current?.kind === 'checklist';
+  const isKitchenStep = current?.kind === 'kitchen';
   const transit = useTransit();
 
   // Dojazd: sprawdź od razu po wejściu w krok i odświeżaj co 2 minuty (limit PLK: 100 zapytań/h).
@@ -259,6 +261,8 @@ export default function RoutineRunScreen() {
 
           {isChecklistStep && <ChecklistStep tile={current} />}
 
+          {isKitchenStep && <KitchenStep tile={current} />}
+
           {!!current.durationMin && (
             <StepTimer
               key={`${index}-${current.id}`}
@@ -270,7 +274,7 @@ export default function RoutineRunScreen() {
             />
           )}
 
-          {(!isNotesStep || stepNotes.length === 0) && !isNewsStep && !isTransitStep && !isChecklistStep ? <View style={s.spacer} /> : null}
+          {(!isNotesStep || stepNotes.length === 0) && !isNewsStep && !isTransitStep && !isChecklistStep && !isKitchenStep ? <View style={s.spacer} /> : null}
 
           {chain[index + 1] && (
             <Text style={s.nextText}>

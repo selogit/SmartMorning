@@ -6,6 +6,7 @@ import BackArrow from '../ui/BackArrow';
 import { ACCENTS, INK, PAPER, WHITE, MUTED, LINE, YELLOW } from '../theme';
 import { useTheme } from '../themeRuntime';
 import PermissionsCheck from './PermissionsCheck';
+import ApiKeysSection from './ApiKeysSection';
 
 export default function SettingsScreen() {
   const bottomInset = useSafeAreaInsets().bottom;
@@ -29,6 +30,11 @@ export default function SettingsScreen() {
           <Text style={s.sectionText}>Uprawnienia alarmu</Text>
         </View>
         <PermissionsCheck />
+
+        <View style={[s.sectionBar, { marginTop: 24 }]}>
+          <Text style={s.sectionText}>Klucze API</Text>
+        </View>
+        <ApiKeysSection />
 
         <View style={[s.sectionBar, { marginTop: 24 }]}>
           <Text style={s.sectionText}>Kolor akcentu</Text>
