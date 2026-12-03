@@ -23,7 +23,8 @@ const dayKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d
 /** Pierwszy alarm każdego z najbliższych dni (po `from`), najwyżej `count` dni. */
 export function upcomingWakeTimes(alarms: Alarm[], from: Date = new Date(), count = 7): { wake: Date; alarm: Alarm }[] {
   const out: { wake: Date; alarm: Alarm }[] = [];
-  for (let i = 0; i <= count + 1 && out.length < count; i++) {
+  // Skanujemy, aż zbierze się `count` pobudek; +7 dni zapasu na alarmy pomijające część tygodnia.
+  for (let i = 0; i <= count + 7 && out.length < count; i++) {
     const day = new Date(from);
     day.setDate(from.getDate() + i);
     let best: { wake: Date; alarm: Alarm } | null = null;

@@ -2,7 +2,7 @@
 
 **Aplikacja na Androida do porannej rutyny: budzik, którego nie da się wyłączyć bez wstania z łóżka, a potem plan poranka prowadzony krok po kroku.**
 
-![Testy](https://img.shields.io/badge/testy-219%20zaliczonych-brightgreen)
+![Testy](https://img.shields.io/badge/testy-220%20zaliczonych-brightgreen)
 ![Expo SDK](https://img.shields.io/badge/Expo%20SDK-58-000020?logo=expo)
 ![React Native](https://img.shields.io/badge/React%20Native-0.88-61DAFB?logo=react)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript)
@@ -14,7 +14,7 @@
 | | |
 | --- | --- |
 | 🔔 **Natywny moduł w Kotlinie** | [`modules/alarm-channel`](modules/alarm-channel) to własny moduł Expo, napisany w [`AlarmChannelModule.kt`](modules/alarm-channel/android/src/main/java/expo/modules/alarmchannel/AlarmChannelModule.kt), który odtwarza alarm na kanale audio `USAGE_ALARM`. Dzięki temu dzwoni jak prawdziwy budzik, a nie jak powiadomienie, działa w trybie cichym i nie milknie, dopóki zadania pobudki nie zostaną wykonane. |
-| ✅ **219 testów automatycznych** | W [`__tests__/`](__tests__) są testy [jednostkowe](__tests__/unit), [integracyjne](__tests__/integration), [funkcjonalne](__tests__/functional) i [wydajnościowe](__tests__/performance). Uruchamia je `npm test`; całość trwa kilka sekund i nie wymaga emulatora. |
+| ✅ **220 testów automatycznych** | W [`__tests__/`](__tests__) są testy [jednostkowe](__tests__/unit), [integracyjne](__tests__/integration), [funkcjonalne](__tests__/functional) i [wydajnościowe](__tests__/performance). Uruchamia je `npm test`; całość trwa kilka sekund i nie wymaga emulatora. |
 | 🧩 **Algorytm układu kafelków** | [`src/routine/grid.ts`](src/routine/grid.ts) układa kafelki 1×1, 2×2 i 4×2 na siatce 4 kolumn, jak ekran Start w Windows 8, i zawsze wypełnia luki. Test sprawdza 50 losowych układów pod kątem nakładania się. |
 | 🚆 **Dojazd po Warszawie na żywo** | [`src/transit/`](src/transit) bierze opóźnienia, odwołania i utrudnienia z Otwartych Danych Kolejowych PKP PLK. Autobusy i tramwaje nie mają oficjalnych danych o opóźnieniach, więc aplikacja szacuje je z pozycji GPS pojazdów ZTM. |
 | 🍳 **Kuchnia AI** | [`src/kitchen/`](src/kitchen) proponuje śniadanie z tego, co jest w lodówce: listę produktów wpisuje się ręcznie albo robi zdjęcie, a przepisy układa Google Gemini. Przy limicie aplikacja przechodzi na zapasowy model, a bez klucza i bez internetu korzysta z 16 wbudowanych przepisów. |
@@ -93,13 +93,13 @@ Klucze API do Gemini, PKP PLK, ZTM i Open-Meteo są opcjonalne. Wpisuje się je 
 ## Testy
 
 ```bash
-npm test                  # wszystkie 219 testów
+npm test                  # wszystkie 220 testów
 npm run test:coverage     # raport pokrycia kodu
 ```
 
 | Zestaw | Testy | Zakres |
 | --- | --- | --- |
-| Jednostkowe | 159 | planowanie alarmów, siatka kafelków, edytor Markdown, parser RSS, porady pogodowe, status pociągów i autobusów, pory snu, prompt i odpowiedzi Kuchni AI, wbudowane przepisy, migracja i maskowanie kluczy API |
+| Jednostkowe | 160 | planowanie alarmów, siatka kafelków, edytor Markdown, parser RSS, porady pogodowe, status pociągów i autobusów, pory snu, prompt i odpowiedzi Kuchni AI, wbudowane przepisy, migracja i maskowanie kluczy API |
 | Integracyjne | 36 | zapis i migracje formatów, Open-Meteo → porady → checklista, utrudnienia PKP PLK → status pociągu, Kuchnia AI i Gemini: zapasowe modele, limit, zdjęcie |
 | Funkcjonalne | 14 | trzy scenariusze użytkownika: poranek w dzień roboczy, notatka dnia, „czy zdążę na pociąg?” |
 | Wydajnościowe | 10 | pomiary względem czasu jednej klatki, 16 ms; wszystkie z dużym zapasem |
