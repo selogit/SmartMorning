@@ -24,6 +24,8 @@ import { useMusic } from '../music/MusicProvider';
 import { serviceLabel } from '../music/services';
 import MusicSettings from '../music/MusicSettings';
 import TransitManager from '../transit/TransitManager';
+import { FridgeEditor, KitchenPrefsEditor } from '../kitchen/KitchenSettings';
+import { KeysLink } from '../settings/ApiKeysSection';
 import TimerSettings, { TimerValue } from './TimerSettings';
 import ChecklistSettings from './ChecklistSettings';
 import { DEFAULT_CHECKLIST } from './checklist';
@@ -222,6 +224,21 @@ function EditorBody({ tile, onSave, onClose }: { tile: RoutineTile } & Omit<Prop
             <Text style={s.label}>Połączenia i klucze</Text>
             <TransitManager />
             <Text style={s.hint}>W tym kroku planu zobaczysz status wszystkich zapisanych połączeń, odświeżany co 2 minuty.</Text>
+          </>
+        )}
+
+        {tile.kind === 'kitchen' && (
+          <>
+            <Text style={s.label}>Gemini</Text>
+            <KeysLink ids={['gemini']} />
+            <Text style={s.label}>Co masz w lodówce</Text>
+            <FridgeEditor />
+            <Text style={s.label}>Preferencje</Text>
+            <KitchenPrefsEditor showTime={false} />
+            <Text style={s.hint}>
+              W kroku planu od razu zobaczysz propozycje śniadania. Limit czasu przygotowania to minutnik kafelka, a bez
+              minutnika — ustawienie z modułu Kuchnia AI. Wynik jest zapamiętany na cały dzień.
+            </Text>
           </>
         )}
 

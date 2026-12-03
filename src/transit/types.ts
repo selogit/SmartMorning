@@ -33,8 +33,6 @@ export interface ZtmTrip {
 export type Trip = TrainTrip | ZtmTrip;
 
 export interface TransitSettings {
-  plkKey?: string;
-  ztmKey?: string;
   trips: Trip[];
 }
 

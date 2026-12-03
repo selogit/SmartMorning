@@ -21,6 +21,8 @@ import { PlannedTrain, PlkStation, searchStations, trainsBetween } from './plk';
 import { ZtmDeparture, ZtmStop, departures, linesAtStop } from './ztm';
 import { carrierLabel } from './status';
 import { tripTitle } from './TripStatusList';
+import { useApiKeys } from '../settings/KeysProvider';
+import { KeysLink } from '../settings/ApiKeysSection';
 
 const PL: Record<string, string> = { ą: 'a', ć: 'c', ę: 'e', ł: 'l', ń: 'n', ó: 'o', ś: 's', ź: 'z', ż: 'z' };
 const norm = (s: string) => s.toLowerCase().replace(/[ąćęłńóśźż]/g, c => PL[c]).trim();
@@ -330,22 +332,13 @@ function AddZtm({ ztmKey, onDone, onCancel }: { ztmKey: string; onDone: () => vo
 
 /** Klucze API, zapisane połączenia i ich dodawanie — w ekranie Dojazd i w opcjach kafelka. */
 export default function TransitManager() {
-  const { settings, setKeys, removeTrip, refresh } = useTransit();
-  const [plk, setPlk] = useState(settings.plkKey ?? '');
-  const [ztm, setZtm] = useState(settings.ztmKey ?? '');
+  const { settings, removeTrip, refresh } = useTransit();
+  const { keys } = useApiKeys();
   const [adding, setAdding] = useState<'train' | 'ztm' | null>(null);
 
-  useEffect(() => {
-    setPlk(settings.plkKey ?? '');
-    setZtm(settings.ztmKey ?? '');
-  }, [settings.plkKey, settings.ztmKey]);
-
-  const keysChanged = plk.trim() !== (settings.plkKey ?? '') || ztm.trim() !== (settings.ztmKey ?? '');
-  const ztmLooksOld = ztm.trim() !== '' && !ztm.trim().startsWith('eyJ');
-
   const startAdding = (kind: 'train' | 'ztm') => {
-    if (kind === 'train' && !settings.plkKey) return Alert.alert('Brak klucza PLK', 'Najpierw wpisz i zapisz klucz PLK.');
-    if (kind === 'ztm' && !settings.ztmKey) return Alert.alert('Brak klucza ZTM', 'Najpierw wpisz i zapisz klucz ZTM.');
+    if (kind === 'train' && !keys.plk) return Alert.alert('Brak klucza PLK', 'Najpierw dodaj klucz PLK (przycisk „Dodaj klucz” niżej).');
+    if (kind === 'ztm' && !keys.ztm) return Alert.alert('Brak klucza ZTM', 'Najpierw dodaj klucz ZTM (przycisk „Dodaj klucz” niżej).');
     setAdding(kind);
   };
 
@@ -387,61 +380,18 @@ export default function TransitManager() {
         </TouchableOpacity>
       </View>
 
-      <View style={[s.bar, { marginTop: 16 }]}>
-        <Text style={s.barText}>Klucze API</Text>
+      <View style={{ marginTop: 16 }}>
+        <KeysLink ids={['plk', 'ztm']} />
       </View>
-      <View style={s.keys}>
-        <Text style={s.keyLabel}>PKP PLK (pociągi, opóźnienia)</Text>
-        <TextInput
-          style={s.keyInput}
-          value={plk}
-          onChangeText={setPlk}
-          placeholder="wklej klucz z pdp-api.plk-sa.pl"
-          placeholderTextColor={MUTED}
-          secureTextEntry
-          autoCapitalize="none"
-          autoCorrect={false}
-          selectionColor={INK}
-        />
-        <Text style={s.keyLabel}>ZTM Warszawa (autobusy, tramwaje)</Text>
-        <TextInput
-          style={s.keyInput}
-          value={ztm}
-          onChangeText={setZtm}
-          placeholder="wklej klucz z dane.um.warszawa.pl (eyJ…)"
-          placeholderTextColor={MUTED}
-          secureTextEntry
-          autoCapitalize="none"
-          autoCorrect={false}
-          selectionColor={INK}
-        />
-        {ztmLooksOld && (
-          <Text style={s.warn}>
-            Ten klucz wygląda na klucz ze starego portalu api.um.warszawa.pl, który jest wygaszany. Nowy klucz (zaczyna się
-            od „eyJ”) wygenerujesz na dane.um.warszawa.pl/key-api.
-          </Text>
-        )}
-        <TouchableOpacity
-          style={[s.keySave, !keysChanged && s.disabled]}
-          disabled={!keysChanged}
-          onPress={() => {
-            setKeys({ plkKey: plk.trim() || undefined, ztmKey: ztm.trim() || undefined });
-            Keyboard.dismiss();
-            setTimeout(() => refresh(true), 100);
-          }}
-        >
-          <Text style={s.keySaveText}>{keysChanged ? 'Zapisz klucze' : 'Klucze zapisane'}</Text>
-        </TouchableOpacity>
-        <Text style={s.hint}>
-          Klucze są zapisane tylko w tym telefonie. Dane: PKP Polskie Linie Kolejowe S.A. (Otwarte Dane Kolejowe) oraz Miasto
-          Stołeczne Warszawa / ZTM (dane.um.warszawa.pl, CC BY). Pozycje GPS dają tylko szacunek czasu dojazdu.
-        </Text>
-      </View>
+      <Text style={s.hint}>
+        Dane: PKP Polskie Linie Kolejowe S.A. (Otwarte Dane Kolejowe) oraz Miasto Stołeczne Warszawa / ZTM
+        (dane.um.warszawa.pl, CC BY). Pozycje GPS dają tylko szacunek czasu dojazdu.
+      </Text>
 
       <Modal visible={adding !== null} animationType="slide" onRequestClose={() => setAdding(null)}>
-        {adding === 'train' && settings.plkKey && (
+        {adding === 'train' && keys.plk && (
           <AddTrain
-            plkKey={settings.plkKey}
+            plkKey={keys.plk}
             onCancel={() => setAdding(null)}
             onDone={() => {
               setAdding(null);
@@ -449,9 +399,9 @@ export default function TransitManager() {
             }}
           />
         )}
-        {adding === 'ztm' && settings.ztmKey && (
+        {adding === 'ztm' && keys.ztm && (
           <AddZtm
-            ztmKey={settings.ztmKey}
+            ztmKey={keys.ztm}
             onCancel={() => setAdding(null)}
             onDone={() => {
               setAdding(null);
@@ -479,13 +429,6 @@ const s = StyleSheet.create({
   addDivided: { borderLeftWidth: LINE, borderLeftColor: INK },
   addText: { fontSize: 15, fontWeight: '900', color: INK },
 
-  keys: { borderWidth: LINE, borderTopWidth: 0, borderColor: INK, backgroundColor: WHITE, padding: 12 },
-  keyLabel: { fontSize: 13, fontWeight: '800', color: INK, marginTop: 4, marginBottom: 6 },
-  keyInput: { borderWidth: LINE, borderColor: INK, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15, color: INK, marginBottom: 8 },
-  warn: { fontSize: 12, color: DANGER, fontWeight: '700', marginBottom: 8, lineHeight: 17 },
-  keySave: { backgroundColor: INK, paddingVertical: 12, alignItems: 'center', marginTop: 4 },
-  keySaveText: { color: YELLOW, fontSize: 15, fontWeight: '900' },
-  disabled: { opacity: 0.4 },
   hint: { fontSize: 12, color: MUTED, marginTop: 10, lineHeight: 17 },
 
   flow: { flex: 1, backgroundColor: PAPER, paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight ?? 0 : 0 },

@@ -50,7 +50,7 @@ export const TILE_KINDS: TileKindInfo[] = [
   { kind: 'alarm', label: 'Budzik', description: 'Pobudka z zadaniami', category: 'module', route: '/alarm' },
   { kind: 'notes', label: 'Notatnik', description: 'Notatki i plan dnia', category: 'module', route: '/notes' },
   { kind: 'weather', label: 'Pogoda', description: 'Prognoza na dziś', category: 'module', route: '/weather' },
-  { kind: 'kitchen', label: 'Kuchnia AI', description: 'Śniadanie z lodówki', category: 'module' },
+  { kind: 'kitchen', label: 'Kuchnia AI', description: 'Śniadanie z lodówki', category: 'module', route: '/kitchen' },
   {
     kind: 'news',
     label: 'Wiadomości',
