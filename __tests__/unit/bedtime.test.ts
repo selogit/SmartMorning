@@ -30,10 +30,16 @@ describe('upcomingWakeTimes', () => {
   it('respektuje dni tygodnia: alarm Pn–Pt nie dzwoni w weekend', () => {
     const alarms = [alarm('praca', '06:30', { days: [1, 2, 3, 4, 5] })];
     const wakes = upcomingWakeTimes(alarms, wedEvening, 4);
-    // Defekt D1: skanowane jest tylko count+2 dni, więc po weekendzie wychodzą 3 pobudki zamiast 4.
-    // Docelowo [4, 5, 1, 2] — skanować aż do zebrania `count` wyników.
-    expect(wakes.map(w => w.wake.getDay())).toEqual([4, 5, 1]);
+    // Test regresyjny D1: wcześniej po weekendzie wychodziły 3 pobudki zamiast 4.
+    expect(wakes.map(w => w.wake.getDay())).toEqual([4, 5, 1, 2]);
     for (const w of wakes) expect([0, 6]).not.toContain(w.wake.getDay()); // nigdy weekend
+  });
+
+  it('D1: alarm tylko w sobotę jest widoczny już w poniedziałek', () => {
+    const monday = new Date(2026, 10, 9, 20, 0);
+    const night = currentNight([alarm('sobota', '09:00', { days: [6] })], DEFAULT_BEDTIME, monday);
+    expect(night).not.toBeNull();
+    expect(night!.wake.getDay()).toBe(6);
   });
 
   it('brak włączonych alarmów → pusta lista', () => {
