@@ -54,3 +54,5 @@ __queuestorage__/
 # klucze API — nigdy do repozytorium
 Keys.txt
 *.key.txt
+
+modules/**/android/build/
