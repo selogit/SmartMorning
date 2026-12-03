@@ -13,12 +13,12 @@
 
 | | |
 | --- | --- |
-| 🔔 **Natywny moduł w Kotlinie** | [`modules/alarm-channel`](modules/alarm-channel) ([`AlarmChannelModule.kt`](modules/alarm-channel/android/src/main/java/expo/modules/alarmchannel/AlarmChannelModule.kt)) to własny moduł Expo, który odtwarza alarm na kanale audio `USAGE_ALARM`. Dzięki temu dzwoni jak prawdziwy budzik, a nie jak powiadomienie, działa w trybie cichym i nie milknie, dopóki zadania pobudki nie zostaną wykonane. |
-| ✅ **219 testów automatycznych** | W [`__tests__/`](__tests__) są testy [jednostkowe](__tests__/unit), [integracyjne](__tests__/integration), [funkcjonalne](__tests__/functional) i [wydajnościowe](__tests__/performance). Uruchamia je `npm test`; całość trwa ok. 1,5 s i nie wymaga emulatora. |
+| 🔔 **Natywny moduł w Kotlinie** | [`modules/alarm-channel`](modules/alarm-channel) to własny moduł Expo, napisany w [`AlarmChannelModule.kt`](modules/alarm-channel/android/src/main/java/expo/modules/alarmchannel/AlarmChannelModule.kt), który odtwarza alarm na kanale audio `USAGE_ALARM`. Dzięki temu dzwoni jak prawdziwy budzik, a nie jak powiadomienie, działa w trybie cichym i nie milknie, dopóki zadania pobudki nie zostaną wykonane. |
+| ✅ **219 testów automatycznych** | W [`__tests__/`](__tests__) są testy [jednostkowe](__tests__/unit), [integracyjne](__tests__/integration), [funkcjonalne](__tests__/functional) i [wydajnościowe](__tests__/performance). Uruchamia je `npm test`; całość trwa kilka sekund i nie wymaga emulatora. |
 | 🧩 **Algorytm układu kafelków** | [`src/routine/grid.ts`](src/routine/grid.ts) układa kafelki 1×1, 2×2 i 4×2 na siatce 4 kolumn, jak ekran Start w Windows 8, i zawsze wypełnia luki. Test sprawdza 50 losowych układów pod kątem nakładania się. |
-| 🚆 **Dojazd po Warszawie na żywo** | [`src/transit/`](src/transit) korzysta z Otwartych Danych Kolejowych PKP PLK (opóźnienia, odwołania, utrudnienia). Autobusy i tramwaje nie mają oficjalnych danych o opóźnieniach, więc aplikacja szacuje je z pozycji GPS pojazdów ZTM. |
-| 🍳 **Kuchnia AI** | [`src/kitchen/`](src/kitchen) proponuje śniadanie z tego, co jest w lodówce: listę produktów wpisuje się ręcznie albo robi zdjęcie, a przepisy układa Google Gemini (model zapasowy przy limicie). Bez klucza i bez internetu działa ~16 wbudowanych przepisów. |
-| 🔒 **Bez backendu** | Wszystkie dane zostają w telefonie. Klucze API wpisuje użytkownik; są szyfrowane w Android Keystore (`expo-secure-store`) i nigdy nie trafiają do repozytorium. |
+| 🚆 **Dojazd po Warszawie na żywo** | [`src/transit/`](src/transit) bierze opóźnienia, odwołania i utrudnienia z Otwartych Danych Kolejowych PKP PLK. Autobusy i tramwaje nie mają oficjalnych danych o opóźnieniach, więc aplikacja szacuje je z pozycji GPS pojazdów ZTM. |
+| 🍳 **Kuchnia AI** | [`src/kitchen/`](src/kitchen) proponuje śniadanie z tego, co jest w lodówce: listę produktów wpisuje się ręcznie albo robi zdjęcie, a przepisy układa Google Gemini. Przy limicie aplikacja przechodzi na zapasowy model, a bez klucza i bez internetu korzysta z 16 wbudowanych przepisów. |
+| 🔒 **Bez backendu** | Wszystkie dane zostają w telefonie. Klucze API wpisuje użytkownik; są szyfrowane przez `expo-secure-store` w Android Keystore i nigdy nie trafiają do repozytorium. |
 
 ## Zrzuty ekranu
 
@@ -34,30 +34,30 @@
 ## Funkcje
 
 - **Budzik** z alarmami codziennymi, jednorazowymi lub na wybrane dni oraz pełnoekranowym ekranem pobudki na zablokowanym telefonie.
-- **Zadania przed wyłączeniem alarmu**: matematyka (5 poziomów trudności), przepisanie frazy, potrząsanie telefonem, przejście określonej liczby kroków albo zeskanowanie własnego kodu QR (np. przyklejonego w łazience). Zob. [`src/challenges/`](src/challenges).
+- **Zadania przed wyłączeniem alarmu**: matematyka na 5 poziomach trudności, przepisanie frazy, potrząsanie telefonem, przejście określonej liczby kroków albo zeskanowanie własnego kodu QR, np. przyklejonego w łazience. Zob. [`src/challenges/`](src/challenges).
 - **Plany poranka**: kilka planów przypisanych do dni tygodnia, układanych z przeciąganych kafelków. Każdy krok może mieć minutnik, który działa także w innej aplikacji, a godziny kroków wyliczają się automatycznie.
-- **Kafelki**: wbudowane moduły (pogoda, notatki, wiadomości, muzyka, dojazd, checklista, Kuchnia AI) oraz skróty otwierające ponad 15 zewnętrznych aplikacji (Gmail, Slack, Teams, Spotify, Duolingo…) lub dowolny własny link.
-- **Pogoda** (Open-Meteo): okno 5:00–11:00 (dzisiejsze, a po 11:00 jutrzejsze) z poradami według ważności, np. „weź parasol” albo „mróz”.
+- **Kafelki**: wbudowane moduły, takie jak pogoda, notatki, wiadomości, muzyka, dojazd, checklista i Kuchnia AI, oraz skróty do ponad 15 aplikacji, np. Gmaila, Slacka, Teams, Spotify czy Duolingo, albo do dowolnego linku.
+- **Pogoda** z Open-Meteo: poranek od 5:00 do 11:00, a po 11:00 już jutrzejszy, z poradami typu „weź parasol” albo „mróz”.
 - **Notatki** w Markdownie z paskiem narzędzi, automatyczną kontynuacją list i odhaczanymi zadaniami. Jedno dotknięcie otwiera notatkę „Plan na dziś”.
 - **Wiadomości** z Google News RSS, przetwarzane własnym parserem bez zależności.
 - **Checklista „Przed wyjściem”**, która zeruje się codziennie i dopisuje rzeczy zależne od pogody.
 - **Przypomnienia o śnie** na podstawie pierwszego alarmu w każdym z najbliższych 7 dni.
-- **Kuchnia AI**: przepisy na śniadanie z zawartości lodówki (Gemini), z dietą, produktami do unikania i limitem czasu. Zdjęcie lodówki rozpoznaje produkty, a wynik jest zapamiętywany na dzień, żeby nie zużywać limitu. W planie dnia krok pokazuje propozycje od razu.
-- **Klucze API w jednym miejscu**: Ustawienia → Klucze API (Gemini, PKP PLK, ZTM, Open-Meteo), z przyciskiem „Sprawdź” przy każdym kluczu.
+- **Kuchnia AI**: Gemini proponuje śniadanie z tego, co jest w lodówce, z uwzględnieniem diety, produktów do unikania i czasu przygotowania. Produkty można rozpoznać ze zdjęcia lodówki. Wynik jest zapamiętywany na cały dzień, żeby nie zużywać limitu, a w planie dnia krok od razu pokazuje propozycje.
+- **Klucze API w jednym miejscu**: Gemini, PKP PLK, ZTM i Open-Meteo w Ustawienia → Klucze API, z przyciskiem „Sprawdź” przy każdym kluczu.
 - **Kolor akcentu** zmieniany na żywo, bez restartu aplikacji.
 
 ## Technologie
 
 | Obszar | Technologia |
 | --- | --- |
-| Aplikacja | Expo SDK 58, React Native 0.88, TypeScript (strict), Expo Router |
+| Aplikacja | Expo SDK 58, React Native 0.88, TypeScript w trybie strict, Expo Router |
 | Warstwa natywna | Własny moduł Expo w Kotlinie, config pluginy w [`plugins/`](plugins) |
-| Powiadomienia | `@notifee/react-native` (alarmy, minutniki kroków, przypomnienia o śnie) |
-| Czujniki i kamera | `expo-sensors` (kroki, potrząsanie), `expo-camera` (QR, zdjęcie lodówki) |
+| Powiadomienia | `@notifee/react-native` do alarmów, minutników kroków i przypomnień o śnie |
+| Czujniki i kamera | `expo-sensors` do kroków i potrząsania, `expo-camera` do kodu QR i zdjęcia lodówki |
 | Przechowywanie | AsyncStorage z migracjami starszych formatów danych; klucze API w `expo-secure-store` |
-| AI | Google Gemini API (REST, darmowy próg), odpowiedź wymuszona schematem JSON i walidowana lokalnie |
+| AI | Google Gemini API w darmowym planie; odpowiedź musi pasować do schematu JSON i jest sprawdzana w aplikacji |
 | Testy | Jest 29, ts-jest |
-| Dane | Open-Meteo, Google News RSS, Otwarte Dane Kolejowe PKP PLK, dane.um.warszawa.pl (ZTM), Google Gemini |
+| Dane | Open-Meteo, Google News RSS, Otwarte Dane Kolejowe PKP PLK, dane.um.warszawa.pl dla ZTM, Google Gemini |
 
 ## Struktura projektu
 
@@ -86,9 +86,9 @@ Aplikacja wymaga **buildu deweloperskiego**. Expo Go nie zadziała, bo projekt u
 
 Build release: `npx expo run:android --variant release`.
 
-Windows: trzymaj projekt w krótkiej ścieżce (np. `C:\Dev\SM`) i włącz `LongPathsEnabled`, bo build C++ przekracza limit 260 znaków ścieżki.
+Windows: trzymaj projekt w krótkiej ścieżce, np. `C:\Dev\SM`, i włącz `LongPathsEnabled`, bo build C++ przekracza limit 260 znaków ścieżki.
 
-Klucze API (Gemini, PKP PLK, ZTM, Open-Meteo) są opcjonalne. Wpisuje się je w aplikacji w **Ustawienia → Klucze API** i są zapisywane tylko w telefonie, zaszyfrowane. Klucz Gemini za darmo: [aistudio.google.com/apikey](https://aistudio.google.com/apikey).
+Klucze API do Gemini, PKP PLK, ZTM i Open-Meteo są opcjonalne. Wpisuje się je w aplikacji w **Ustawienia → Klucze API** i są zapisywane tylko w telefonie, zaszyfrowane. Klucz Gemini za darmo: [aistudio.google.com/apikey](https://aistudio.google.com/apikey).
 
 ## Testy
 
@@ -99,10 +99,10 @@ npm run test:coverage     # raport pokrycia kodu
 
 | Zestaw | Testy | Zakres |
 | --- | --- | --- |
-| Jednostkowe | 159 | planowanie alarmów, siatka kafelków, edytor Markdown, parser RSS, porady pogodowe, status pociągów i autobusów, pory snu, Kuchnia AI (prompt, walidacja odpowiedzi, wbudowane przepisy), klucze API (migracja, maskowanie) |
-| Integracyjne | 36 | zapis i migracje formatów, Open-Meteo → porady → checklista, utrudnienia PKP PLK → status pociągu, Kuchnia AI ↔ Gemini (modele zapasowe, limit, zdjęcie) |
+| Jednostkowe | 159 | planowanie alarmów, siatka kafelków, edytor Markdown, parser RSS, porady pogodowe, status pociągów i autobusów, pory snu, prompt i odpowiedzi Kuchni AI, wbudowane przepisy, migracja i maskowanie kluczy API |
+| Integracyjne | 36 | zapis i migracje formatów, Open-Meteo → porady → checklista, utrudnienia PKP PLK → status pociągu, Kuchnia AI i Gemini: zapasowe modele, limit, zdjęcie |
 | Funkcjonalne | 14 | trzy scenariusze użytkownika: poranek w dzień roboczy, notatka dnia, „czy zdążę na pociąg?” |
-| Wydajnościowe | 10 | benchmarki względem budżetu klatki 16 ms (wszystkie z dużym zapasem) |
+| Wydajnościowe | 10 | pomiary względem czasu jednej klatki, 16 ms; wszystkie z dużym zapasem |
 
 Testy obejmują warstwę logiki, a sieć i magazyn danych zastępują atrapami w pamięci, więc działają w zwykłym Node, bez urządzenia.
 
