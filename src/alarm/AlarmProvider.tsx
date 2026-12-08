@@ -1,36 +1,35 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Alert, AppState, Modal } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import notifee, {
-  TriggerType,
-  AndroidImportance,
-  AndroidVisibility,
-  EventType,
-  TimestampTrigger,
-  AndroidCategory,
-} from '@notifee/react-native';
+import notifee, { EventType, AndroidCategory } from '@notifee/react-native';
 import { Alarm, AlarmDraft } from './types';
-import { nextAlarmDate } from './time';
 import WakeScreen from './WakeScreen';
 import { router } from 'expo-router';
 import { loadPlans, planForDate } from '../routine/storage';
 import { orderedChain } from '../routine/chain';
 import { useRoutine } from '../routine/RoutineProvider';
 import {
-  createAlarmChannel,
   createSilentChannel,
   deleteChannel,
   isAlarmChannelAvailable,
   startAlarmSound,
   stopAlarmSound,
 } from '../../modules/alarm-channel';
+import {
+  ALARM_CHANNEL,
+  ALARM_SOUND,
+  LEGACY_CHANNEL,
+  STORAGE_KEY,
+  cancelAlarmNotifications,
+  cancelDisplayedAlarm,
+  hasPendingRing,
+  isRepeating,
+  rescheduleAfterRing,
+  scheduleAt as scheduleAtRaw,
+  snoozeId,
+} from './schedule';
+import { nextAlarmDate } from './time';
 
-const STORAGE_KEY = 'alarms';
-const ALARM_SOUND = 'wake_alarm';
-/** Kanał na strumieniu alarmu (modules/alarm-channel). */
-const ALARM_CHANNEL = 'wake_alarm_v3';
-/** Stary kanał notifee — cichnie w trybie cichym. */
-const LEGACY_CHANNEL = 'wake_alarm_v2';
 const CHANNEL_FLAG_KEY = 'alarmChannel';
 /** Cichy kanał, gdy dźwięk gra w aplikacji. */
 const RINGING_CHANNEL = 'wake_alarm_ringing';
@@ -53,63 +52,27 @@ export function useAlarms() {
   return ctx;
 }
 
-/** Kanał natywny; w starym buildzie bez modułu — kanał notifee. */
-async function ensureAlarmChannel(): Promise<string> {
-  if (createAlarmChannel(ALARM_CHANNEL, 'Budzik', ALARM_SOUND)) return ALARM_CHANNEL;
-  return notifee.createChannel({
-    id: LEGACY_CHANNEL,
-    name: 'Budzik',
-    importance: AndroidImportance.HIGH,
-    sound: ALARM_SOUND,
-    vibration: true,
-    vibrationPattern: [400, 600, 400, 600],
-    bypassDnd: true,
-    visibility: AndroidVisibility.PUBLIC,
-  });
+/** Błąd planowania w aplikacji — brak uprawnienia do dokładnych alarmów pokazujemy użytkownikowi. */
+function reportScheduleError(error: any) {
+  if (error?.message && error.message.includes('exact_alarm_not_permitted')) {
+    Alert.alert(
+      'Wymagane uprawnienia',
+      'Aby budzik wybudzał ekran punktualnie, musisz zezwolić aplikacji na "Ustawianie dokładnych alarmów" w ustawieniach systemu.',
+      [
+        { text: 'Anuluj' },
+        { text: 'Otwórz Ustawienia', onPress: async () => await notifee.openAlarmPermissionSettings() },
+      ]
+    );
+  } else {
+    console.error('Błąd tworzenia alarmu:', error);
+  }
 }
 
-async function scheduleAt(timestamp: number, label: string, alarmId: string) {
+async function scheduleAt(timestamp: number, label: string, alarmId: string, notificationId = alarmId) {
   try {
-    const channelId = await ensureAlarmChannel();
-
-    const trigger: TimestampTrigger = {
-      type: TriggerType.TIMESTAMP,
-      timestamp,
-      alarmManager: { allowWhileIdle: true },
-    };
-
-    await notifee.createTriggerNotification(
-      {
-        id: alarmId,
-        title: label || 'Pobudka!',
-        body: 'Kliknij, aby wyłączyć',
-        data: { alarmId },
-        android: {
-          channelId,
-          category: AndroidCategory.ALARM,
-          autoCancel: false,
-          ongoing: true,
-          loopSound: true,
-          lightUpScreen: true,
-          fullScreenAction: { id: 'default', launchActivity: 'default' },
-          pressAction: { id: 'default' },
-        },
-      },
-      trigger
-    );
-  } catch (error: any) {
-    if (error.message && error.message.includes('exact_alarm_not_permitted')) {
-      Alert.alert(
-        'Wymagane uprawnienia',
-        'Aby budzik wybudzał ekran punktualnie, musisz zezwolić aplikacji na "Ustawianie dokładnych alarmów" w ustawieniach systemu.',
-        [
-          { text: 'Anuluj' },
-          { text: 'Otwórz Ustawienia', onPress: async () => await notifee.openAlarmPermissionSettings() },
-        ]
-      );
-    } else {
-      console.error('Błąd tworzenia alarmu:', error);
-    }
+    await scheduleAtRaw(timestamp, label, alarmId, notificationId);
+  } catch (error) {
+    reportScheduleError(error);
   }
 }
 
@@ -178,12 +141,11 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
 
   /** Każdy włączony alarm musi mieć zaplanowane powiadomienie (także po zadzwonieniu). */
   const ensureScheduled = async () => {
-    const pending = new Set(await notifee.getTriggerNotificationIds());
     const displayed = new Set(
       (await notifee.getDisplayedNotifications()).map(n => n.notification.data?.alarmId).filter(Boolean)
     );
     for (const a of alarmsRef.current) {
-      if (a.enabled && !pending.has(a.id) && !displayed.has(a.id)) {
+      if (a.enabled && !displayed.has(a.id) && !(await hasPendingRing(a.id))) {
         await scheduleNotification(a.time, a.label, a.id, a.days);
       }
     }
@@ -215,8 +177,14 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
 
     const unsubscribe = notifee.onForegroundEvent(({ type, detail }) => {
       if (type === EventType.DELIVERED || type === EventType.ACTION_PRESS) {
-        if (detail.notification?.data?.alarmId) {
-          triggerAlarmScreen(detail.notification.data.alarmId as string);
+        const alarmId = detail.notification?.data?.alarmId as string | undefined;
+        if (alarmId) {
+          triggerAlarmScreen(alarmId);
+          // Handler w tle (index.ts) nie działa przy otwartej aplikacji — następne dzwonienie planujemy tutaj.
+          const deliveredId = detail.notification?.id;
+          if (type === EventType.DELIVERED && deliveredId) {
+            rescheduleAfterRing(alarmId, deliveredId).catch(reportScheduleError);
+          }
         }
       }
     });
@@ -255,7 +223,7 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateAlarm = async (id: string, { time, label, challenge, days }: AlarmDraft) => {
-    await notifee.cancelNotification(id);
+    await cancelAlarmNotifications(id);
     await scheduleNotification(time, label, id, days);
     await saveAlarms(
       alarmsRef.current.map(a => (a.id === id ? { ...a, time, label, challenge, days, enabled: true } : a))
@@ -263,7 +231,7 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
   };
 
   const deleteAlarm = async (id: string) => {
-    await notifee.cancelNotification(id);
+    await cancelAlarmNotifications(id);
     await saveAlarms(alarmsRef.current.filter(a => a.id !== id));
   };
 
@@ -272,7 +240,7 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
     if (!target) return;
     const enabled = !target.enabled;
     if (enabled) await scheduleNotification(target.time, target.label, id, target.days);
-    else await notifee.cancelNotification(id);
+    else await cancelAlarmNotifications(id);
     await saveAlarms(alarmsRef.current.map(a => (a.id === id ? { ...a, enabled } : a)));
   };
 
@@ -282,8 +250,10 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
     const ringing = activeAlarm;
     if (!startAlarmSound(ALARM_SOUND)) return; // stary build bez modułu — zostaje dźwięk powiadomienia
     if (!createSilentChannel(RINGING_CHANNEL, 'Budzik — trwający alarm')) return;
-    notifee
-      .displayNotification({
+    // Dzwonienie mogło przyjść z innego id (drugi slot, drzemka) — zdejmij je, żeby nie grało razem z dźwiękiem w aplikacji.
+    cancelDisplayedAlarm(ringing.id)
+      .catch(() => {})
+      .then(() => notifee.displayNotification({
         id: ringing.id,
         title: ringing.label || 'Pobudka!',
         body: 'Alarm dzwoni — wykonaj zadania w aplikacji, aby go wyłączyć',
@@ -295,21 +265,22 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
           autoCancel: false,
           pressAction: { id: 'default' },
         },
-      })
+      }))
       .catch(e => console.warn('Nie udało się wyciszyć powiadomienia alarmu', e));
   }, [activeAlarm?.id]);
 
   const turnOffAlarm = async () => {
     if (!activeAlarm) return;
     stopAlarmSound();
-    await notifee.cancelNotification(activeAlarm.id);
+    // Tylko wyświetlone — zaplanowane następne dzwonienie (z handlera DELIVERED) zostaje.
+    await cancelDisplayedAlarm(activeAlarm.id);
     setActiveAlarm(null);
-    // Alarm powtarzany — zaplanuj następne dzwonienie; jednorazowy — wyłącz.
+    // Alarm powtarzany — upewnij się, że następne dzwonienie jest zaplanowane; jednorazowy — wyłącz.
     const alarm = alarmsRef.current.find(a => a.id === activeAlarm.id);
     if (alarm?.enabled) {
-      if (alarm.days && alarm.days.length === 0) {
+      if (!isRepeating(alarm)) {
         await saveAlarms(alarmsRef.current.map(a => (a.id === alarm.id ? { ...a, enabled: false } : a)));
-      } else {
+      } else if (!(await hasPendingRing(alarm.id))) {
         await scheduleNotification(alarm.time, alarm.label, alarm.id, alarm.days);
       }
     }
@@ -331,8 +302,9 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
     const { id, label } = activeAlarm;
     stopAlarmSound();
     setActiveAlarm(null);
-    await notifee.cancelNotification(id);
-    await scheduleAt(Date.now() + SNOOZE_MINUTES * 60000, label, id);
+    await cancelDisplayedAlarm(id);
+    // Własne id drzemki — nie nadpisuje zaplanowanego następnego dzwonienia alarmu.
+    await scheduleAt(Date.now() + SNOOZE_MINUTES * 60000, label, id, snoozeId(id));
   };
 
   return (
