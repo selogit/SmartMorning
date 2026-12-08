@@ -10,11 +10,9 @@ interface RoutineContextValue {
   loaded: boolean;
   todayPlan: Routine;
   updatePlan: (id: string, update: Update) => void;
-  /** Zmiana stosowana do wszystkich planów (np. synchronizacja kafelków Budzik). */
   updateAllPlans: (fn: (plan: Routine) => Routine) => void;
   addPlan: (name: string) => Routine;
   removePlan: (id: string) => void;
-  /** Przypisuje dni planowi i zabiera je pozostałym (dzień należy do jednego planu). */
   setPlanDays: (id: string, days: number[]) => void;
 }
 
@@ -39,7 +37,6 @@ export function RoutineProvider({ children }: { children: React.ReactNode }) {
       setPlans(p);
       setLoaded(true);
     });
-    // Po północy „plan na dziś” się zmienia.
     const sub = AppState.addEventListener('change', s => {
       if (s === 'active') setDay(new Date().getDay());
     });
@@ -50,7 +47,6 @@ export function RoutineProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  // Zapis z opóźnieniem — przeciąganie zmienia stan wiele razy na sekundę.
   useEffect(() => {
     if (!loaded) return;
     if (saveTimer.current) clearTimeout(saveTimer.current);
@@ -92,7 +88,7 @@ export function RoutineProvider({ children }: { children: React.ReactNode }) {
     );
 
   const todayPlan = planForDate(plans) ?? PLACEHOLDER;
-  void day; // wymusza przeliczenie todayPlan po zmianie dnia
+  void day;
 
   return (
     <RoutineContext.Provider

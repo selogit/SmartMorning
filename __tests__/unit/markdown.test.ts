@@ -1,4 +1,3 @@
-/** Testy jednostkowe: src/notes/markdown.ts */
 import {
   parseLine,
   parseInline,

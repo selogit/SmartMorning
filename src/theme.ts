@@ -1,5 +1,4 @@
 export const INK = '#111111';
-/** Kolor akcentu — zmieniany w Ustawieniach (patrz `themeRuntime.tsx`), dlatego `let`. */
 export let YELLOW = '#FFD500';
 export const PAPER = '#E4E4E0';
 export const WHITE = '#FFFFFF';
@@ -13,7 +12,6 @@ export interface AccentPreset {
   color: string;
 }
 
-/** Jasne kolory — czytelne z czarnym tekstem i na czarnym tle. */
 export const ACCENTS: AccentPreset[] = [
   { id: 'yellow', name: 'Żółty', color: '#FFD500' },
   { id: 'orange', name: 'Pomarańcz', color: '#FF9F1C' },
@@ -25,7 +23,6 @@ export const ACCENTS: AccentPreset[] = [
   { id: 'lime', name: 'Limonka', color: '#C6F432' },
 ];
 
-/** Tylko dla `themeRuntime` — reszta aplikacji czyta `YELLOW`. */
 export function setAccentValue(color: string) {
   YELLOW = color;
 }

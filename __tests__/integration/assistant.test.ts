@@ -1,11 +1,9 @@
-/** Testy integracyjne: pętla function calling z Gemini (fetch zamockowany — bez prawdziwych zapytań). */
 import { askWithTools, systemPrompt } from '../../src/assistant/agent';
 import { TOOL_DECLARATIONS } from '../../src/assistant/tools';
 import { GEMINI_MODELS, GeminiError } from '../../src/kitchen/gemini';
 
 type Res = { status: number; body: any };
 
-/** Mock fetch: kolejne odpowiedzi + zapis wysłanych zapytań (body już sparsowane). */
 function fetchSeq(...responses: Res[]) {
   const calls: { url: string; init: any; body: any }[] = [];
   const fn = jest.fn(async (url: string, init: any) => {
@@ -68,7 +66,6 @@ describe('pętla function calling', () => {
     expect(r.calls).toEqual([{ name: 'get_weather', args: { day: 'today' }, ok: true }]);
     expect(calls).toHaveLength(2);
 
-    // Drugie zapytanie: pytanie, tura modelu bez zmian (z podpisem), wynik funkcji.
     expect(calls[1].body.contents).toEqual([
       { role: 'user', parts: [{ text: 'Czy wziąć parasol?' }] },
       { role: 'model', parts: modelTurn },

@@ -19,14 +19,12 @@ interface Props<T> {
   options: WheelOption<T>[];
   value: T;
   onChange: (value: T) => void;
-  /** Liczba widocznych pozycji (nieparzysta). */
   visible?: number;
   itemHeight?: number;
 }
 
 const tabular = ['tabular-nums' as const];
 
-/** Indeks wartości; dla liczb spoza listy — najbliższa pozycja. */
 function indexOf<T>(options: WheelOption<T>[], value: T) {
   const exact = options.findIndex(o => o.value === value);
   if (exact >= 0) return exact;
@@ -40,7 +38,6 @@ function indexOf<T>(options: WheelOption<T>[], value: T) {
   return 0;
 }
 
-/** Przewijane kółko wyboru (jak przy ustawianiu godziny), do list z wieloma opcjami. */
 export default function OptionWheel<T>({ options, value, onChange, visible = 3, itemHeight = 46 }: Props<T>) {
   const ref = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const selected = indexOf(options, value);

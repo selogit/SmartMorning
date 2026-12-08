@@ -3,9 +3,7 @@ import { nextAlarmDate, pad, parseTime } from '../alarm/time';
 
 export interface BedtimeSettings {
   enabled: boolean;
-  /** Ile snu chcesz mieć (minuty). */
   sleepMinutes: number;
-  /** Ile minut przed pójściem spać przypomnieć. */
   remindBefore: number;
 }
 
@@ -20,10 +18,8 @@ export interface Night {
 
 const dayKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
-/** Pierwszy alarm każdego z najbliższych dni (po `from`), najwyżej `count` dni. */
 export function upcomingWakeTimes(alarms: Alarm[], from: Date = new Date(), count = 7): { wake: Date; alarm: Alarm }[] {
   const out: { wake: Date; alarm: Alarm }[] = [];
-  // Skanujemy, aż zbierze się `count` pobudek; +7 dni zapasu na alarmy pomijające część tygodnia.
   for (let i = 0; i <= count + 7 && out.length < count; i++) {
     const day = new Date(from);
     day.setDate(from.getDate() + i);
@@ -37,7 +33,7 @@ export function upcomingWakeTimes(alarms: Alarm[], from: Date = new Date(), coun
       const rings =
         !a.days || a.days.includes(at.getDay())
           ? true
-          : a.days.length === 0 && dayKey(nextAlarmDate(a.time, [], from)) === dayKey(at); // jednorazowy
+          : a.days.length === 0 && dayKey(nextAlarmDate(a.time, [], from)) === dayKey(at);
       if (rings && (!best || at < best.wake)) best = { wake: at, alarm: a };
     }
     if (best) out.push(best);
@@ -45,7 +41,6 @@ export function upcomingWakeTimes(alarms: Alarm[], from: Date = new Date(), coun
   return out;
 }
 
-/** Noce, dla których przypomnienie jeszcze ma sens (przypomnienie w przyszłości). */
 export function upcomingNights(alarms: Alarm[], s: BedtimeSettings, now: Date = new Date(), count = 7): Night[] {
   return upcomingWakeTimes(alarms, now, count + 1)
     .map(({ wake, alarm }) => {
@@ -57,7 +52,6 @@ export function upcomingNights(alarms: Alarm[], s: BedtimeSettings, now: Date = 
     .slice(0, count);
 }
 
-/** Najbliższa noc do pokazania w aplikacji (także gdy przypomnienie już minęło, ale pora snu nie). */
 export function currentNight(alarms: Alarm[], s: BedtimeSettings, now: Date = new Date()): Night | null {
   const first = upcomingWakeTimes(alarms, now, 1)[0];
   if (!first) return null;

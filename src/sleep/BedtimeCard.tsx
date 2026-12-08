@@ -13,7 +13,6 @@ const BEFORE_OPTIONS = [0, 10, 15, 20, 30, 45, 60, 90].map(m => ({
   label: m === 0 ? 'o czasie' : `${m} min przed`,
 }));
 
-/** Okno ustawień przypomnienia o śnie. */
 export function BedtimeSettingsModal({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const { settings, setSettings } = useBedtime();
   const { alarms } = useAlarms();
@@ -72,7 +71,6 @@ export function BedtimeSettingsModal({ visible, onClose }: { visible: boolean; o
   );
 }
 
-/** Wiersz na ekranie Budzik: skrót ustawień i wejście do nich. */
 export function BedtimeRow() {
   const { settings } = useBedtime();
   const { alarms } = useAlarms();
@@ -101,10 +99,6 @@ export function BedtimeRow() {
   );
 }
 
-/**
- * Karta wieczorna na stronę główną — pokazuje się, gdy do pory snu zostało mniej niż 4 h
- * (albo pora snu już minęła, a pobudka jeszcze nie).
- */
 export function EveningCard({ onWriteNote }: { onWriteNote: () => void }) {
   const { settings } = useBedtime();
   const { alarms } = useAlarms();

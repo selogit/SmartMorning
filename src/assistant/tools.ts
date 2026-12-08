@@ -1,7 +1,3 @@
-/**
- * Funkcje, które Gemini może sam wywołać (function calling): opisy dla modelu + kod, który je wykonuje.
- * Bez Reacta — dane (plany, miasto, pobieranie prognozy) przychodzą w ToolContext, więc łatwo to testować.
- */
 import { Forecast, WeatherPlace } from '../weather/types';
 import { adviceFor, morningWindow } from '../weather/advice';
 import { codeInfo } from '../weather/codes';
@@ -16,11 +12,9 @@ export interface ToolContext {
   now: Date;
   plans: Routine[];
   place: WeatherPlace | null;
-  /** Pobiera prognozę z istniejącego API pogody (Open-Meteo). */
   loadForecast: (place: WeatherPlace) => Promise<Forecast>;
 }
 
-/** Wynik funkcji odsyłany do modelu jako functionResponse.response (musi być obiektem JSON). */
 export type ToolResult = Record<string, unknown>;
 
 const DAY_PARAM = {
@@ -29,7 +23,6 @@ const DAY_PARAM = {
   description: 'Dzień: today = dziś, tomorrow = jutro.',
 };
 
-/** Opisy funkcji w formacie Gemini (tools[].functionDeclarations). Model wybiera na ich podstawie. */
 export const TOOL_DECLARATIONS = [
   {
     name: 'get_weather',
@@ -52,7 +45,6 @@ export const TOOL_LABELS: Record<string, string> = {
   get_day_plan: 'plan dnia',
 };
 
-/** „pogoda (jutro), plan dnia” — które funkcje model wywołał (✕ = funkcja zwróciła błąd). */
 export function describeCalls(calls: { name: string; args: Record<string, unknown>; ok: boolean }[]): string {
   return calls
     .map(c => `${TOOL_LABELS[c.name] ?? c.name}${c.args.day === 'tomorrow' ? ' (jutro)' : ''}${c.ok ? '' : ' ✕'}`)
@@ -62,7 +54,6 @@ export function describeCalls(calls: { name: string; args: Record<string, unknow
 const dayArg = (args: Record<string, unknown>): ToolDay => (args?.day === 'tomorrow' ? 'tomorrow' : 'today');
 const r1 = (n: number) => Math.round(n * 10) / 10;
 
-/** Prognoza → krótki obiekt dla modelu (bez setek liczb, żeby nie zużywać tokenów). */
 export function summarizeWeather(f: Forecast, place: WeatherPlace, day: ToolDay): ToolResult {
   const today = (f.current.time || f.hourly[0]?.time || '').slice(0, 10) || f.daily[0]?.date || '';
   const date = day === 'today' ? today : f.daily.find(d => d.date > today)?.date;
@@ -97,12 +88,10 @@ export function summarizeWeather(f: Forecast, place: WeatherPlace, day: ToolDay)
       sunset: daily.sunset?.slice(11, 16) ?? null,
     },
     morningHours: hours,
-    // Gotowe porady aplikacji liczą się dla najbliższego poranka — dołączamy je tylko gdy to ten dzień.
     ...(window.date === date ? { appAdvice: adviceFor(f) } : {}),
   };
 }
 
-/** Plan na dany dzień → kroki z godzinami (jak na planszy). */
 export function summarizePlan(plans: Routine[], date: Date): ToolResult {
   const plan = planForDate(plans, date);
   if (!plan) return { error: 'Użytkownik nie ma jeszcze żadnego planu dnia' };
@@ -123,10 +112,6 @@ export function summarizePlan(plans: Routine[], date: Date): ToolResult {
   };
 }
 
-/**
- * Wykonuje funkcję wskazaną przez model. Nigdy nie rzuca: błąd wraca do modelu jako { error },
- * żeby mógł o nim powiedzieć użytkownikowi zamiast przerywać rozmowę.
- */
 export async function runTool(name: string, args: Record<string, unknown>, ctx: ToolContext): Promise<ToolResult> {
   const day = dayArg(args);
   try {

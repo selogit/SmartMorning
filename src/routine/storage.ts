@@ -14,7 +14,6 @@ export const makeTile = (kind: TileKind, extra: Partial<RoutineTile> = {}): Rout
 
 export const newPlanId = () => `plan-${newTileId()}`;
 
-/** Przykładowy plan: Budzik → Notatnik → Gmail → Pogoda. */
 export function defaultRoutine(name = 'Plan dnia', days: number[] = [0, 1, 2, 3, 4, 5, 6]): Routine {
   return {
     id: newPlanId(),
@@ -30,7 +29,6 @@ export function defaultRoutine(name = 'Plan dnia', days: number[] = [0, 1, 2, 3,
   };
 }
 
-/** Pusty plan z samym budzikiem — punkt startowy dla nowego planu. */
 export function emptyRoutine(name: string, days: number[] = []): Routine {
   return { id: newPlanId(), name, days, tiles: [makeTile('alarm', { time: '08:00', size: 'large' })], startAfterAlarm: true };
 }
@@ -39,10 +37,6 @@ type LegacyTile = RoutineTile & { x?: number; y?: number };
 type LegacyLink = { from: string; to: string };
 const SIZES: TileSize[] = ['small', 'medium', 'large'];
 
-/**
- * Stara plansza (kafelki w dowolnym miejscu + strzałki) → kafelki w kolejności.
- * Najpierw połączony łańcuch, potem pozostałe kafelki od góry do dołu.
- */
 export function migrateTiles(tiles: LegacyTile[], links: LegacyLink[]): RoutineTile[] {
   const isLegacy = links.length > 0 || tiles.some(t => t.x !== undefined || t.y !== undefined);
   const strip = ({ x: _x, y: _y, ...t }: LegacyTile): RoutineTile => ({
@@ -82,7 +76,6 @@ const normalizePlan = (r: Partial<Routine> & { links?: LegacyLink[] }, i: number
 const PLANS_KEY = 'routines';
 const LEGACY_KEY = 'routine';
 
-/** Wczytuje plany; stary pojedynczy plan (klucz „routine”) staje się planem na wszystkie dni. */
 export async function loadPlans(): Promise<Routine[]> {
   try {
     const raw = await AsyncStorage.getItem(PLANS_KEY);
@@ -100,6 +93,5 @@ export async function loadPlans(): Promise<Routine[]> {
 
 export const savePlans = (plans: Routine[]) => AsyncStorage.setItem(PLANS_KEY, JSON.stringify(plans));
 
-/** Plan obowiązujący w danym dniu: pierwszy z tym dniem tygodnia, a gdy żaden — pierwszy plan. */
 export const planForDate = (plans: Routine[], date: Date = new Date()): Routine | undefined =>
   plans.find(p => p.days.includes(date.getDay())) ?? plans[0];

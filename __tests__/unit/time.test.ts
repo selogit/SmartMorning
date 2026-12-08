@@ -1,4 +1,3 @@
-/** Testy jednostkowe: src/alarm/time.ts */
 import {
   pad,
   parseTime,
@@ -26,7 +25,6 @@ describe('pad / parseTime', () => {
 });
 
 describe('nextOccurrence', () => {
-  // Środa 2026-11-11, 10:00
   const wed10 = new Date(2026, 10, 11, 10, 0, 0, 0);
 
   it('godzina później tego samego dnia → dziś', () => {
@@ -63,7 +61,6 @@ describe('formatDuration', () => {
 });
 
 describe('nextAlarmDate', () => {
-  // Środa 2026-11-11, 10:00 (getDay() = 3)
   const wed10 = new Date(2026, 10, 11, 10, 0, 0, 0);
 
   it('brak dni (undefined) = codziennie: najbliższe wystąpienie', () => {
@@ -77,13 +74,13 @@ describe('nextAlarmDate', () => {
 
   it('tylko dni robocze: alarm o 8:00 ze środy przeskakuje na czwartek', () => {
     const d = nextAlarmDate('08:00', WORK_DAYS, wed10);
-    expect(d.getDay()).toBe(4); // czwartek
+    expect(d.getDay()).toBe(4);
     expect(d.getDate()).toBe(12);
   });
 
   it('tylko weekend: ze środy przeskakuje na sobotę', () => {
     const d = nextAlarmDate('08:00', WEEKEND_DAYS, wed10);
-    expect(d.getDay()).toBe(6); // sobota
+    expect(d.getDay()).toBe(6);
     expect(d.getDate()).toBe(14);
   });
 
@@ -109,7 +106,7 @@ describe('daysLabel', () => {
   });
 
   it('niestandardowe dni wypisuje w kolejności od poniedziałku', () => {
-    expect(daysLabel([0, 1])).toBe('Pn, Nd'); // poniedziałek przed niedzielą
+    expect(daysLabel([0, 1])).toBe('Pn, Nd');
     expect(daysLabel([5, 3])).toBe('Śr, Pt');
   });
 });

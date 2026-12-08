@@ -1,7 +1,3 @@
-/**
- * Testy wydajnościowe: mediana z 30 przebiegów po rozgrzewce.
- * Budżet: klatka 16 ms; dla funkcji wywoływanych przy renderze ×10 zapasu (1,6 ms).
- */
 import { layoutGrid } from '../../src/routine/grid';
 import { parseRss } from '../../src/news/rss';
 import { parseLine, parseInline, toggleLinePrefix } from '../../src/notes/markdown';
@@ -12,9 +8,8 @@ import { TileSize, RoutineTile } from '../../src/routine/types';
 import { Alarm } from '../../src/alarm/types';
 import { Forecast } from '../../src/weather/types';
 
-/** Mediana czasu [ms] jednego wykonania `fn` (po rozgrzewce). */
 function bench(fn: () => void, runs = 30): number {
-  for (let i = 0; i < 5; i++) fn(); // rozgrzewka
+  for (let i = 0; i < 5; i++) fn();
   const times: number[] = [];
   for (let i = 0; i < runs; i++) {
     const t0 = performance.now();
@@ -56,7 +51,7 @@ describe('P1. layoutGrid — układanie planszy kafelków', () => {
     const t50 = bench(() => layoutGrid(sizes(50)));
     const t200 = bench(() => layoutGrid(sizes(200)));
     results.push(['layoutGrid skala', '50→200 kaf.', t200 / Math.max(t50, 0.001), 12]);
-    expect(t200 / Math.max(t50, 0.0001)).toBeLessThan(12); // 4× dane → < 12× czasu
+    expect(t200 / Math.max(t50, 0.0001)).toBeLessThan(12);
   });
 });
 

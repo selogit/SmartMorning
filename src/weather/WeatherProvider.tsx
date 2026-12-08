@@ -6,7 +6,6 @@ import { fetchForecast } from './api';
 import { useApiKeys } from '../settings/KeysProvider';
 
 const KEY = 'weather';
-/** Starsze dane odświeżamy przy otwarciu aplikacji. */
 const STALE_MS = 30 * 60 * 1000;
 
 interface Stored {
@@ -59,7 +58,6 @@ export function WeatherProvider({ children }: { children: React.ReactNode }) {
     setLoading(true);
     try {
       const forecast = await fetchForecast(place, apiKey);
-      // Miasto mogło zmienić się w trakcie pobierania — zapisujemy tylko aktualne.
       if (dataRef.current.place === place) {
         persist({ ...dataRef.current, forecast, fetchedAt: Date.now() });
         setError(null);
@@ -70,7 +68,6 @@ export function WeatherProvider({ children }: { children: React.ReactNode }) {
       inFlight.current = false;
       setLoading(false);
     }
-    // Zmiana miasta w trakcie pobierania — pobierz dla nowego.
     if (dataRef.current.place && dataRef.current.place !== place && !dataRef.current.forecast) {
       refreshRef.current(true);
     }
@@ -105,7 +102,6 @@ export function WeatherProvider({ children }: { children: React.ReactNode }) {
     refresh(true);
   };
 
-  // Klucz Open-Meteo zmienia host API — pobierz prognozę na nowo.
   const lastKey = useRef<string | undefined | null>(null);
   useEffect(() => {
     if (!keysLoaded) return;

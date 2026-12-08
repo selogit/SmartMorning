@@ -14,7 +14,6 @@ export function tripTitle(t: Trip) {
   return t.kind === 'train' ? `${t.fromName} → ${t.toName}, ${t.time}` : `${t.line} · ${t.stopName}${t.time ? `, ${t.time}` : ''}`;
 }
 
-/** Statusy zapisanych połączeń (strona Dojazd i krok planu). */
 export default function TripStatusList({ tone = 'light' }: { tone?: 'light' | 'dark' }) {
   const { settings, statuses, refreshing, lastRefresh, refresh } = useTransit();
   const dark = tone === 'dark';

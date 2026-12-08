@@ -9,7 +9,6 @@ import { useApiKeys } from '../settings/KeysProvider';
 const KEY = 'transit';
 const CACHE_KEY = 'transit-cache';
 const STOPS_KEY = 'transit-stops';
-/** Limit PLK (pakiet Basic) to 100 zapytań/h — opóźnienia odświeżamy najwyżej co 2 min, utrudnienia co 10 min. */
 const LIVE_MIN_MS = 2 * 60 * 1000;
 const ALERTS_MIN_MS = 10 * 60 * 1000;
 const STOPS_MAX_AGE_MS = 7 * 24 * 3600 * 1000;
@@ -17,7 +16,6 @@ const STOPS_MAX_AGE_MS = 7 * 24 * 3600 * 1000;
 const today = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-/** Rozkłady na dziś (PLK i ZTM) trzymamy w pamięci telefonu — pobierane raz na dzień. */
 interface DayCache {
   date: string;
   trains: Record<string, PlannedTrain[]>;
@@ -32,7 +30,6 @@ interface TransitContextValue {
   refreshing: boolean;
   lastRefresh: number | null;
   refresh: (force?: boolean) => Promise<void>;
-  /** Lista przystanków ZTM (z pamięci albo pobrana). */
   loadStops: () => Promise<ZtmStop[]>;
 }
 
@@ -106,7 +103,6 @@ export function TransitProvider({ children }: { children: React.ReactNode }) {
       result[trip.id] = { tripId: trip.id, headline: '—', tone: 'unknown', detail: error, error, checkedAt: now.getTime() };
     };
 
-    // --- Pociągi (PLK)
     const trainTrips = trips.filter(t => t.kind === 'train');
     if (trainTrips.length && !plkKey) trainTrips.forEach(t => fail(t, 'Dodaj klucz PLK w Ustawieniach → Klucze API'));
     else if (trainTrips.length && plkKey) {
@@ -143,7 +139,6 @@ export function TransitProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    // --- Autobusy i tramwaje (ZTM)
     const ztmTrips = trips.filter(t => t.kind === 'ztm');
     if (ztmTrips.length && !ztmKey) ztmTrips.forEach(t => fail(t, 'Dodaj klucz ZTM (dane.um.warszawa.pl) w Ustawieniach → Klucze API'));
     else if (ztmTrips.length && ztmKey) {
@@ -160,7 +155,7 @@ export function TransitProvider({ children }: { children: React.ReactNode }) {
             try {
               byLine[trip.line] = await vehicles(trip.line, ztmKey);
             } catch {
-              byLine[trip.line] = null; // bez GPS pokazujemy sam rozkład
+              byLine[trip.line] = null;
             }
           }
           result[trip.id] = ztmStatus(trip, cache.current.ztm[ck], byLine[trip.line], now);
@@ -176,7 +171,6 @@ export function TransitProvider({ children }: { children: React.ReactNode }) {
     busy.current = false;
   }, []);
 
-  // Odświeżenie poproszone przed wczytaniem kluczy wykonujemy, gdy już są.
   const keySig = `${keys.plk ?? ''}|${keys.ztm ?? ''}`;
   const lastSig = useRef<string | null>(null);
   useEffect(() => {
@@ -202,13 +196,11 @@ export function TransitProvider({ children }: { children: React.ReactNode }) {
         }
       }
     } catch {
-      // brak pamięci podręcznej — pobierzemy
     }
     const key = keysRef.current.ztm;
     if (!key) throw new Error('Najpierw dodaj klucz ZTM w Ustawieniach → Klucze API');
     const stops = await fetchStops(key);
     stopsMemo.current = stops;
-    // Zwięzły zapis (tablice zamiast obiektów) — kilka tysięcy słupków mieści się w limicie AsyncStorage.
     AsyncStorage.setItem(
       STOPS_KEY,
       JSON.stringify({ at: Date.now(), stops: stops.map(s => [s.id, s.nr, s.name, s.lat, s.lon, s.dir]) })

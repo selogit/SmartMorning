@@ -5,7 +5,6 @@ export type ServiceId = 'spotify' | 'ytmusic' | 'youtube' | 'apple' | 'tidal' | 
 export interface MusicService {
   id: ServiceId;
   label: string;
-  /** Strona główna — otwiera aplikację serwisu, jeśli jest zainstalowana. */
   home: string;
   match: RegExp;
 }
@@ -20,26 +19,22 @@ export const SERVICES: MusicService[] = [
   { id: 'soundcloud', label: 'SoundCloud', home: 'https://soundcloud.com/', match: /(soundcloud\.com|on\.soundcloud\.com)/i },
 ];
 
-/** Serwisy do wyboru jako „mój serwis” (bez zwykłego YouTube). */
 export const PICKABLE = SERVICES.filter(s => s.id !== 'youtube');
 
 export const serviceInfo = (id: ServiceId) => SERVICES.find(s => s.id === id);
 export const serviceLabel = (id: ServiceId) => serviceInfo(id)?.label ?? 'Link';
 
-/** Rozpoznaje serwis po linku (YouTube Music przed zwykłym YouTube). */
 export function detectService(url: string): ServiceId {
   return SERVICES.find(s => s.match.test(url))?.id ?? 'other';
 }
 
 export const isValidMusicUrl = (url: string) => /^(https?:\/\/\S+|spotify:\S+)$/i.test(url.trim());
 
-/** Link Spotify → `spotify:…`, żeby otworzyć aplikację zamiast przeglądarki. */
 export function toAppUrl(url: string): string {
   const m = /open\.spotify\.com\/(?:intl-[a-z]{2}\/)?(playlist|album|track|artist|show|episode)\/([A-Za-z0-9]+)/i.exec(url);
   return m ? `spotify:${m[1].toLowerCase()}:${m[2]}` : url;
 }
 
-/** Otwiera muzykę w aplikacji serwisu; gdy się nie da — link w przeglądarce. */
 export async function openMusic(url: string) {
   const app = toAppUrl(url.trim());
   try {
