@@ -44,7 +44,6 @@ interface Props {
 }
 
 export default function TileEditor({ tile, onSave, onClose }: Props) {
-  // Kafelek Budzik ma ten sam edytor co ekran Budzik.
   if (tile?.kind === 'alarm') return <AlarmTileEditor tile={tile} onSave={onSave} onClose={onClose} />;
   return (
     <Modal visible={tile !== null} animationType="slide" onRequestClose={onClose}>
@@ -101,7 +100,6 @@ function EditorBody({ tile, onSave, onClose }: { tile: RoutineTile } & Omit<Prop
     onSave(build());
   };
 
-  /** Tworzy notatkę dla tego kafelka, zapisuje kafelek i od razu otwiera edytor notatki. */
   const createLinkedNote = () => {
     if (!timeValid) return;
     const note = createNote(`# ${title.trim() || 'Na rano'}\n\n- [ ] `);

@@ -31,7 +31,6 @@ import {
 import { nextAlarmDate } from './time';
 
 const CHANNEL_FLAG_KEY = 'alarmChannel';
-/** Cichy kanał, gdy dźwięk gra w aplikacji. */
 const RINGING_CHANNEL = 'wake_alarm_ringing';
 export const SNOOZE_MINUTES = 5;
 
@@ -52,7 +51,6 @@ export function useAlarms() {
   return ctx;
 }
 
-/** Błąd planowania w aplikacji — brak uprawnienia do dokładnych alarmów pokazujemy użytkownikowi. */
 function reportScheduleError(error: any) {
   if (error?.message && error.message.includes('exact_alarm_not_permitted')) {
     Alert.alert(
@@ -79,7 +77,6 @@ async function scheduleAt(timestamp: number, label: string, alarmId: string, not
 const scheduleNotification = (time: string, label: string, alarmId: string, days?: number[]) =>
   scheduleAt(nextAlarmDate(time, days).getTime(), label, alarmId);
 
-/** Stan alarmów i ekran pobudki dla całej aplikacji. */
 export function AlarmProvider({ children }: { children: React.ReactNode }) {
   const [alarms, setAlarms] = useState<Alarm[]>([]);
   const [activeAlarm, setActiveAlarm] = useState<Alarm | null>(null);
@@ -126,7 +123,6 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  /** Jednorazowo przenosi włączone alarmy na kanał natywny. */
   const migrateChannel = async () => {
     if (!isAlarmChannelAvailable) return;
     if ((await AsyncStorage.getItem(CHANNEL_FLAG_KEY)) === ALARM_CHANNEL) return;
@@ -139,7 +135,6 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
     await AsyncStorage.setItem(CHANNEL_FLAG_KEY, ALARM_CHANNEL);
   };
 
-  /** Każdy włączony alarm musi mieć zaplanowane powiadomienie (także po zadzwonieniu). */
   const ensureScheduled = async () => {
     const displayed = new Set(
       (await notifee.getDisplayedNotifications()).map(n => n.notification.data?.alarmId).filter(Boolean)
@@ -180,7 +175,6 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
         const alarmId = detail.notification?.data?.alarmId as string | undefined;
         if (alarmId) {
           triggerAlarmScreen(alarmId);
-          // Handler w tle (index.ts) nie działa przy otwartej aplikacji — następne dzwonienie planujemy tutaj.
           const deliveredId = detail.notification?.id;
           if (type === EventType.DELIVERED && deliveredId) {
             rescheduleAfterRing(alarmId, deliveredId).catch(reportScheduleError);
@@ -195,7 +189,6 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  // Kafelki Budzik w planie dnia mają godzinę i nazwę swojego alarmu; usunięty alarm odłącza kafelek.
   useEffect(() => {
     if (!loaded || !routineLoaded) return;
     updateAllPlans(r => {
@@ -244,13 +237,11 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
     await saveAlarms(alarmsRef.current.map(a => (a.id === id ? { ...a, enabled } : a)));
   };
 
-  /** Na ekranie pobudki dźwięk gra w aplikacji do końca zadań — dźwięk powiadomienia Android wycisza po dotknięciu. */
   useEffect(() => {
     if (!activeAlarm) return;
     const ringing = activeAlarm;
-    if (!startAlarmSound(ALARM_SOUND)) return; // stary build bez modułu — zostaje dźwięk powiadomienia
+    if (!startAlarmSound(ALARM_SOUND)) return;
     if (!createSilentChannel(RINGING_CHANNEL, 'Budzik — trwający alarm')) return;
-    // Dzwonienie mogło przyjść z innego id (drugi slot, drzemka) — zdejmij je, żeby nie grało razem z dźwiękiem w aplikacji.
     cancelDisplayedAlarm(ringing.id)
       .catch(() => {})
       .then(() => notifee.displayNotification({
@@ -272,10 +263,8 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
   const turnOffAlarm = async () => {
     if (!activeAlarm) return;
     stopAlarmSound();
-    // Tylko wyświetlone — zaplanowane następne dzwonienie (z handlera DELIVERED) zostaje.
     await cancelDisplayedAlarm(activeAlarm.id);
     setActiveAlarm(null);
-    // Alarm powtarzany — upewnij się, że następne dzwonienie jest zaplanowane; jednorazowy — wyłącz.
     const alarm = alarmsRef.current.find(a => a.id === activeAlarm.id);
     if (alarm?.enabled) {
       if (!isRepeating(alarm)) {
@@ -285,7 +274,6 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
       }
     }
     try {
-      // Plan, który zaczyna się od kafelka tego alarmu; jeśli brak — plan na dziś.
       const plans = await loadPlans();
       const plan = plans.find(p => orderedChain(p)[0]?.alarmId === activeAlarm.id) ?? planForDate(plans);
       const chain = plan ? orderedChain(plan) : [];
@@ -303,7 +291,6 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
     stopAlarmSound();
     setActiveAlarm(null);
     await cancelDisplayedAlarm(id);
-    // Własne id drzemki — nie nadpisuje zaplanowanego następnego dzwonienia alarmu.
     await scheduleAt(Date.now() + SNOOZE_MINUTES * 60000, label, id, snoozeId(id));
   };
 

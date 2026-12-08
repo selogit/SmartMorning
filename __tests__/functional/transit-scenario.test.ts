@@ -1,4 +1,3 @@
-/** Test funkcjonalny S3: „Czy zdążę na pociąg?” — punktualny, opóźniony, odwołany, brak kursu. */
 import { pickTrain, trainStatus } from '../../src/transit/status';
 import { parseDisruptions, PlannedTrain } from '../../src/transit/plk';
 import { TrainTrip } from '../../src/transit/types';
@@ -24,7 +23,7 @@ const morning = new Date(2026, 10, 10, 6, 45);
 describe('S3. Czy zdążę na pociąg?', () => {
   it('wariant A: pociąg punktualny — zielony status z peronem', () => {
     const train = pickTrain(schedule, trip.time)!;
-    expect(train.number).toBe('10403'); // najbliższy godz. 07:30
+    expect(train.number).toBe('10403');
 
     const s = trainStatus(trip, train, { delayMin: 0, cancelled: false }, [], morning);
     expect(s.headline).toBe('punktualnie');

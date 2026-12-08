@@ -1,4 +1,3 @@
-/** Testy jednostkowe: Kuchnia AI — prompt, walidacja odpowiedzi Gemini, lodówka, wbudowane przepisy. */
 import {
   GeminiError,
   buildRecipePrompt,
@@ -126,7 +125,6 @@ describe('wbudowane przepisy', () => {
   test('dopasowanie po początku słowa', () => {
     expect(findItem(['Jajka kurze'], { label: 'jajka', stems: ['jaj'] })).toBe('Jajka kurze');
     expect(findItem(['masło orzechowe'], { label: 'masło orzechowe', stems: ['maslo orzech'] })).toBe('masło orzechowe');
-    // „deser” nie jest serem
     expect(findItem(['deser'], { label: 'ser', stems: ['ser'] })).toBeUndefined();
   });
 

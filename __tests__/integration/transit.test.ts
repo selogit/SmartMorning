@@ -1,4 +1,3 @@
-/** Testy integracyjne: utrudnienia PKP PLK → status kursu. */
 import { parseDisruptions } from '../../src/transit/plk';
 import { pickTrain, trainStatus } from '../../src/transit/status';
 import { PlannedTrain } from '../../src/transit/plk';
@@ -20,7 +19,6 @@ const planned: PlannedTrain[] = [
   { key: '100:3', number: '91238', carrier: 'KM', departure: '07:48', departureDay: 0 },
 ];
 
-/** Surowa odpowiedź /disruptions w kształcie API Portalu Pasażera. */
 const rawDisruptions = {
   disruptionTypes: { AWR: 'Awaria', RMT: 'Remont' },
   disruptions: [
@@ -33,7 +31,7 @@ const rawDisruptions = {
         { scheduleId: 300, orderId: 1 },
       ],
     },
-    { disruptionId: 8, message: '', affectedRoutes: [] }, // pusty komunikat — do odrzucenia
+    { disruptionId: 8, message: '', affectedRoutes: [] },
     { disruptionId: 9, message: 'Remont peronu 3', affectedRoutes: [{ scheduleId: 999, orderId: 9 }] },
   ],
 };
@@ -52,7 +50,7 @@ describe('parseDisruptions → trainStatus (pełny przepływ)', () => {
   });
 
   it('alert dopasowany przez altKey trafia do statusu właściwego kursu', () => {
-    const train = pickTrain(planned, trip.time); // 07:27, altKey 200:9
+    const train = pickTrain(planned, trip.time);
     expect(train?.number).toBe('91236');
     const s = trainStatus(trip, train, { delayMin: 12, cancelled: false }, alerts, new Date(2026, 10, 11, 7, 0));
     expect(s.headline).toBe('+12 min');
@@ -64,7 +62,7 @@ describe('parseDisruptions → trainStatus (pełny przepływ)', () => {
   });
 
   it('kurs bez pasującego alertu nie dostaje cudzych komunikatów', () => {
-    const train = planned[0]; // key 100:1
+    const train = planned[0];
     const s = trainStatus(trip, train, { delayMin: 0, cancelled: false }, alerts, new Date(2026, 10, 11, 7, 0));
     expect(s.alerts).toEqual([]);
   });

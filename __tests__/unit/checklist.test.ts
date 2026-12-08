@@ -1,4 +1,3 @@
-/** Testy jednostkowe: src/routine/checklist.ts */
 import { stateForDay, toggleItem, isChecked, weatherItems, ChecklistState } from '../../src/routine/checklist';
 import { Forecast } from '../../src/weather/types';
 
@@ -39,7 +38,6 @@ describe('toggleItem / isChecked', () => {
   });
 });
 
-/** Minimalna prognoza z zadanymi godzinami porannymi. */
 const forecast = (hours: { temp: number; precipProb: number | null }[]): Forecast => ({
   timezone: 'Europe/Warsaw',
   current: { time: '2026-11-11T06:00', temp: 5, feels: 3, code: 3, wind: 10, isDay: true, precipitation: 0 },

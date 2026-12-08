@@ -1,9 +1,3 @@
-/**
- * Pętla function calling z Gemini:
- * 1. wysyłamy pytanie + opisy funkcji,
- * 2. jeśli model odpowie functionCall — wykonujemy funkcję i odsyłamy functionResponse,
- * 3. powtarzamy, aż model odpowie tekstem (najwyżej maxRounds rund z funkcjami).
- */
 import { Fetch, GEMINI_MODELS, GeminiError, extractText, firstCandidate, post, sanitize, shouldTryNextModel } from '../kitchen/gemini';
 
 const TIMEOUT_MS = 30000;
@@ -16,7 +10,6 @@ export interface FunctionDeclaration {
   parameters?: object;
 }
 
-/** Wykonuje funkcję o danej nazwie. Wynik (obiekt JSON) wraca do modelu. */
 export type ToolRunner = (name: string, args: Record<string, unknown>) => Promise<Record<string, unknown>>;
 
 export interface ToolCallLog {
@@ -27,7 +20,6 @@ export interface ToolCallLog {
 
 export interface AssistantAnswer {
   text: string;
-  /** Funkcje, które model wywołał, w kolejności — do pokazania „Sprawdzono: …”. */
   calls: ToolCallLog[];
   model: string;
 }
@@ -57,10 +49,6 @@ export function systemPrompt(now: Date): string {
 type Part = Record<string, any>;
 type Content = { role: 'user' | 'model'; parts: Part[] };
 
-/**
- * Zadaje pytanie modelowi, który sam decyduje, czy wywołać funkcje z `declarations`.
- * Zwraca dopiero końcową odpowiedź tekstową oraz listę wykonanych wywołań.
- */
 export async function askWithTools(
   key: string,
   question: string,
@@ -74,7 +62,6 @@ export async function askWithTools(
 
   const contents: Content[] = [{ role: 'user', parts: [{ text: q }] }];
   const calls: ToolCallLog[] = [];
-  // Zapasowe modele tylko w pierwszej rundzie: podpisy myśli (thoughtSignature) są ważne dla modelu, który je wydał.
   let candidates = models;
 
   for (let round = 0; ; round++) {
@@ -83,7 +70,6 @@ export async function askWithTools(
       systemInstruction: { parts: [{ text: systemPrompt(now) }] },
       contents,
       tools: [{ functionDeclarations: declarations }],
-      // Po wyczerpaniu rund wyłączamy funkcje — model musi odpowiedzieć tym, co już wie.
       ...(lastRound ? { toolConfig: { functionCallingConfig: { mode: 'NONE' } } } : {}),
       generationConfig: { temperature: 0.4 },
     };
@@ -99,7 +85,6 @@ export async function askWithTools(
       return { text: extractText(json).trim(), calls, model };
     }
 
-    // Tura modelu wraca w całości (z thoughtSignature) — inaczej Gemini 3 odrzuca kolejne zapytanie.
     contents.push({ role: 'model', parts });
 
     const responses: Part[] = [];

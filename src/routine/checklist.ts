@@ -3,7 +3,6 @@ import { morningWindow } from '../weather/advice';
 
 export const DEFAULT_CHECKLIST = ['Klucze', 'Portfel', 'Telefon i ładowarka', 'Dokumenty', 'Słuchawki'];
 
-/** Odhaczone rzeczy na dany dzień: id kafelka → nazwy rzeczy. Nowy dzień = czysta lista. */
 export interface ChecklistState {
   date: string;
   checked: Record<string, string[]>;
@@ -26,7 +25,6 @@ export function isChecked(state: ChecklistState, tileId: string, item: string) {
   return (state.checked[tileId] ?? []).some(i => norm(i) === norm(item));
 }
 
-/** Rzeczy podpowiadane przez prognozę na poranek (tylko te, których nie ma już na liście). */
 export function weatherItems(f: Forecast | null, items: string[]): string[] {
   if (!f) return [];
   const { hours } = morningWindow(f);

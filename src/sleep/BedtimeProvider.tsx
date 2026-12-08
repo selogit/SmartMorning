@@ -22,7 +22,6 @@ export function useBedtime() {
   return ctx;
 }
 
-/** Przypomnienia o śnie na 7 nocy naprzód — działają bez otwierania aplikacji. */
 export function BedtimeProvider({ children }: { children: React.ReactNode }) {
   const { alarms, loaded: alarmsLoaded } = useAlarms();
   const [settings, setSettingsState] = useState<BedtimeSettings>(DEFAULT_BEDTIME);
@@ -51,7 +50,6 @@ export function BedtimeProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!loaded || !alarmsLoaded) return;
     const nights = settings.enabled ? upcomingNights(alarms, settings) : [];
-    // Nie planuj ponownie, jeśli nic się nie zmieniło.
     const signature = nights.map(n => `${nightId(n)}@${n.remindAt.getTime()}`).join('|');
     if (signature === lastPlan.current) return;
 

@@ -180,7 +180,6 @@ export const LOCAL_RECIPES: LocalRecipe[] = [
 
 const PL: Record<string, string> = { ą: 'a', ć: 'c', ę: 'e', ł: 'l', ń: 'n', ó: 'o', ś: 's', ź: 'z', ż: 'z' };
 
-/** Małe litery bez polskich znaków (bez `normalize` i `\p{…}` — bezpieczne w Hermesie). */
 export const fold = (s: string) =>
   s
     .toLowerCase()

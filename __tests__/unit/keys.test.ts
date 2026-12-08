@@ -1,4 +1,3 @@
-/** Testy jednostkowe: klucze API — migracja z AsyncStorage do SecureStore, zapis, maskowanie. */
 import {
   KeyStore,
   MIGRATED_FLAG,

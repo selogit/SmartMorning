@@ -8,7 +8,6 @@ import OptionWheel from '../ui/OptionWheel';
 const countOptions = (values: number[], unit: (n: number) => string) =>
   values.map(v => ({ value: v, label: `${v} ${unit(v)}` }));
 
-/** Polska odmiana: 1 działanie, 2–4 działania, 5+ działań (z wyjątkiem 12–14). */
 const plural = (one: string, few: string, many: string) => (n: number) => {
   if (n === 1) return one;
   const d = n % 10;
@@ -74,7 +73,6 @@ interface Props {
 
 
 async function ensureStepPermission() {
-  // Zgodę na licznik kroków bierzemy od razu, a nie o 6:00 rano.
   try {
     const available = await Pedometer.isAvailableAsync();
     if (!available) {

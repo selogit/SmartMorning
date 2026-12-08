@@ -88,7 +88,6 @@ function Wheel({ count, value, onChange, onTouchStart, divided }: WheelProps) {
 }
 
 export interface AlarmEditorProps {
-  /** null = edytor zamknięty. */
   draft: AlarmDraft | null;
   title: string;
   onSave: (draft: AlarmDraft) => void | Promise<void>;
@@ -98,7 +97,6 @@ export interface AlarmEditorProps {
   footer?: React.ReactNode;
 }
 
-/** Wspólny edytor alarmu: ekran Budzik i kafelek Budzik w planie. */
 export default function AlarmEditor(props: AlarmEditorProps) {
   const { draft, onClose } = props;
   return (

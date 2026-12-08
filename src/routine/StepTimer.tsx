@@ -8,7 +8,6 @@ const AUTO_NEXT_DELAY = 3000;
 const tabular = ['tabular-nums' as const];
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** „mm:ss”, po czasie z „+” (np. +01:05). */
 export function formatLeft(ms: number) {
   const sec = Math.ceil(Math.abs(ms) / 1000) * (ms < 0 ? -1 : 1);
   const abs = Math.abs(sec);
@@ -47,18 +46,15 @@ interface Props {
   title: string;
   nextTitle?: string;
   autoNext?: boolean;
-  /** Wywoływane po końcu odliczania, gdy autoNext. */
   onAutoNext: () => void;
 }
 
-/** Minutnik kroku: startuje sam, pauza, +1 min, reset; powiadomienie także poza aplikacją. Montuj z key = krok. */
 export default function StepTimer({ minutes, title, nextTitle, autoNext, onAutoNext }: Props) {
   const total = minutes * 60 * 1000;
   const [endsAt, setEndsAt] = useState<number | null>(() => Date.now() + total);
   const [pausedLeft, setPausedLeft] = useState(total);
   const [now, setNow] = useState(() => Date.now());
   const rang = useRef(false);
-  // Własne id na każdy krok — anulowanie poprzedniego kroku nie skasuje minutnika nowego.
   const notifId = useRef(`step-timer-${Date.now()}`).current;
   const [autoAt, setAutoAt] = useState<number | null>(null);
 
@@ -74,13 +70,11 @@ export default function StepTimer({ minutes, title, nextTitle, autoNext, onAutoN
     };
   }, []);
 
-  // Powiadomienie systemowe na koniec odliczania (działa też, gdy jesteś w innej aplikacji).
   useEffect(() => {
     if (endsAt !== null) schedule(notifId, endsAt, title, nextTitle);
     else cancel(notifId);
   }, [endsAt]);
 
-  // Koniec odliczania przy otwartej aplikacji.
   useEffect(() => {
     if (!running || !over || rang.current) return;
     rang.current = true;

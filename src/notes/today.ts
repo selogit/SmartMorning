@@ -6,7 +6,6 @@ const MONTHS = [
   'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia',
 ];
 
-/** Otwiera notatkę dnia, a jeśli jej nie ma — tworzy ją z nagłówkiem i pustą checklistą. */
 export function openTodayNote(notes: Note[], createNote: (body?: string, dayKey?: string) => Note) {
   const now = new Date();
   const key = todayKey(now);

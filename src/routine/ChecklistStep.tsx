@@ -10,7 +10,6 @@ import { ChecklistState, DEFAULT_CHECKLIST, isChecked, stateForDay, toggleItem, 
 const KEY = 'checklist-state';
 const tabular = ['tabular-nums' as const];
 
-/** Krok „Przed wyjściem” — lista do odhaczenia; stan zapisany na dziś. */
 export default function ChecklistStep({ tile }: { tile: RoutineTile }) {
   const { forecast } = useWeather();
   const [state, setState] = useState<ChecklistState>(() => stateForDay(null, todayKey()));

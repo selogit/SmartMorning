@@ -30,7 +30,6 @@ const greetingFor = (h: number) =>
   h < 5 ? 'Dobranoc' : h < 12 ? 'Dzień dobry' : h < 18 ? 'Miłego dnia' : 'Dobry wieczór';
 
 export default function DashboardScreen() {
-  // key={accent}: po zmianie koloru w Ustawieniach pulpit rysuje się od nowa.
   const { accent } = useTheme();
   const bottomInset = useSafeAreaInsets().bottom;
   const { alarms } = useAlarms();

@@ -1,4 +1,3 @@
-/** Testy jednostkowe: src/sleep/bedtime.ts */
 import { upcomingWakeTimes, upcomingNights, currentNight, sleepLabel, hm, DEFAULT_BEDTIME } from '../../src/sleep/bedtime';
 import { Alarm } from '../../src/alarm/types';
 
@@ -10,7 +9,6 @@ const alarm = (id: string, time: string, extra: Partial<Alarm> = {}): Alarm => (
   ...extra,
 });
 
-// Środa 2026-11-11, 20:00
 const wedEvening = new Date(2026, 10, 11, 20, 0, 0, 0);
 
 describe('upcomingWakeTimes', () => {
@@ -30,9 +28,8 @@ describe('upcomingWakeTimes', () => {
   it('respektuje dni tygodnia: alarm Pn–Pt nie dzwoni w weekend', () => {
     const alarms = [alarm('praca', '06:30', { days: [1, 2, 3, 4, 5] })];
     const wakes = upcomingWakeTimes(alarms, wedEvening, 4);
-    // Test regresyjny D1: wcześniej po weekendzie wychodziły 3 pobudki zamiast 4.
     expect(wakes.map(w => w.wake.getDay())).toEqual([4, 5, 1, 2]);
-    for (const w of wakes) expect([0, 6]).not.toContain(w.wake.getDay()); // nigdy weekend
+    for (const w of wakes) expect([0, 6]).not.toContain(w.wake.getDay());
   });
 
   it('D1: alarm tylko w sobotę jest widoczny już w poniedziałek', () => {
@@ -59,11 +56,10 @@ describe('upcomingNights / currentNight', () => {
 
   it('upcomingNights odfiltrowuje noce z przypomnieniem w przeszłości', () => {
     const alarms = [alarm('a', '06:30')];
-    // 23:00 — przypomnienie (22:00) już minęło, więc dzisiejsza noc wypada
     const late = new Date(2026, 10, 11, 23, 0, 0, 0);
     const nights = upcomingNights(alarms, DEFAULT_BEDTIME, late, 2);
     expect(nights.length).toBeGreaterThan(0);
-    expect(nights[0].wake.getDate()).toBe(13); // pobudka czwartkowa odpada, pierwsza to piątkowa
+    expect(nights[0].wake.getDate()).toBe(13);
     for (const n of nights) expect(n.remindAt.getTime()).toBeGreaterThan(late.getTime());
   });
 

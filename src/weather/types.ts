@@ -9,7 +9,6 @@ export interface WeatherPlace {
 }
 
 export interface HourPoint {
-  /** Czas lokalny miejsca, „RRRR-MM-DDTHH:MM”. */
   time: string;
   temp: number;
   precipProb: number | null;

@@ -27,7 +27,6 @@ export type TileKind =
   | 'app'
   | 'task';
 
-/** module = moduł tej aplikacji, app = zewnętrzna aplikacja/strona, task = własne zadanie bez akcji. */
 export type TileCategory = 'module' | 'app' | 'task';
 
 export interface TileKindInfo {
@@ -35,14 +34,10 @@ export interface TileKindInfo {
   label: string;
   description: string;
   category: TileCategory;
-  /** Ekran w tej aplikacji (moduł). Brak trasy przy module = „Wkrótce”. */
   route?: Href;
-  /** Domyślny link (https otwiera aplikację, jeśli jest zainstalowana). */
   url?: string;
-  /** Link do aplikacji (np. „slack://open”) próbowany przed `url`; gdy aplikacji nie ma — otwiera się `url`. */
   appUrl?: string;
   customUrl?: boolean;
-  /** Moduł działa w całości w kroku planu (bez osobnego ekranu). */
   inline?: boolean;
 }
 
@@ -102,5 +97,4 @@ export const CATEGORY_LABELS: Record<TileCategory, string> = {
   task: 'Zadania',
 };
 
-/** Moduł jeszcze niezbudowany — kafelek działa w planie, ale nie ma czego otworzyć. */
 export const isSoon = (info: TileKindInfo) => info.category === 'module' && !info.route && !info.inline;

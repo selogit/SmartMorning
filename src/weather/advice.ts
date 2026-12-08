@@ -9,10 +9,6 @@ const dateOf = (t: string) => t.slice(0, 10);
 export const hhmm = (t: string | null) => (t ? t.slice(11, 16) : '—');
 export const round = (n: number) => Math.round(n);
 
-/**
- * Godziny poranne do pokazania: dzisiejszy poranek, a po 11:00 (czasu miejsca) — jutrzejszy,
- * żeby wieczorem dało się sprawdzić pogodę na pobudkę.
- */
 export function morningWindow(f: Forecast): { label: string; date: string; hours: HourPoint[] } {
   const nowTime = f.current.time || f.hourly[0]?.time || '';
   const today = dateOf(nowTime);
@@ -25,7 +21,6 @@ export function morningWindow(f: Forecast): { label: string; date: string; hours
   return { label: useTomorrow ? 'Jutro rano' : 'Dziś rano', date, hours };
 }
 
-/** Krótkie, praktyczne podpowiedzi na poranek (najważniejsza pierwsza). */
 export function adviceFor(f: Forecast): string[] {
   const { hours } = morningWindow(f);
   const tips: string[] = [];
@@ -56,7 +51,6 @@ export function adviceFor(f: Forecast): string[] {
   return tips;
 }
 
-/** Jedna linijka, np. na ekran pobudki: „6° · Pochmurno · Weź parasol…”. */
 export function weatherLine(f: Forecast) {
   const info = codeInfo(f.current.code, f.current.isDay);
   return `${info.icon} ${round(f.current.temp)}° · ${info.label} · ${adviceFor(f)[0]}`;

@@ -1,4 +1,3 @@
-/** Testy jednostkowe: funkcje dla Gemini (pogoda, plan dnia) — co dostaje model jako wynik wywołania. */
 import { TOOL_DECLARATIONS, ToolContext, describeCalls, runTool, summarizePlan, summarizeWeather } from '../../src/assistant/tools';
 import { Forecast, WeatherPlace } from '../../src/weather/types';
 import { Routine } from '../../src/routine/types';
@@ -46,7 +45,7 @@ const weekendPlan: Routine = {
 };
 
 const ctx = (over: Partial<ToolContext> = {}): ToolContext => ({
-  now: new Date(2026, 11, 8, 7, 0), // wtorek
+  now: new Date(2026, 11, 8, 7, 0),
   plans: [weekdayPlan, weekendPlan],
   place,
   loadForecast: jest.fn(async () => forecast()),

@@ -1,6 +1,5 @@
 import { Routine, RoutineTile } from './types';
 
-/** Kolejność wykonania = kolejność kafelków w planie (numery na planszy). */
 export const orderedChain = (r: Routine): RoutineTile[] => r.tiles;
 
 export function moveTile<T>(list: T[], from: number, to: number): T[] {
@@ -13,9 +12,8 @@ export function moveTile<T>(list: T[], from: number, to: number): T[] {
 
 export const removeTile = (r: Routine, id: string): Routine => ({ ...r, tiles: r.tiles.filter(t => t.id !== id) });
 
-/** Wylicza godziny kroków: jawna godzina albo poprzednia + minutnik. */
 export function scheduleTimes(chain: RoutineTile[]): (string | null)[] {
-  let cursor: number | null = null; // minuty od północy
+  let cursor: number | null = null;
   return chain.map(t => {
     if (t.time) {
       const [h, m] = t.time.split(':').map(Number);

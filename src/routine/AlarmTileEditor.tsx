@@ -16,14 +16,12 @@ interface Props {
   onClose: () => void;
 }
 
-/** Kafelek Budzik edytuje prawdziwy alarm; bez połączonego alarmu tworzy nowy. */
 export default function AlarmTileEditor({ tile, onSave, onClose }: Props) {
   const { alarms, addAlarm, updateAlarm } = useAlarms();
   const linked = tile?.alarmId ? alarms.find(a => a.id === tile.alarmId) : undefined;
   const [timer, setTimer] = useState<TimerValue>({ autoNext: false });
   const [openedFor, setOpenedFor] = useState<string | null>(null);
 
-  // Reset czasu trwania przy otwarciu edytora dla innego kafelka.
   if (tile && openedFor !== tile.id) {
     setOpenedFor(tile.id);
     setTimer({ minutes: tile.durationMin, autoNext: tile.timerAutoNext ?? false });

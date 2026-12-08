@@ -1,4 +1,3 @@
-/** Testy integracyjne: Kuchnia AI ↔ Gemini (fetch zamockowany) — modele zapasowe, limit, zapasowe przepisy, zdjęcie. */
 import { GEMINI_MODELS, checkGeminiKey, generate, readFridgePhoto, suggestRecipes } from '../../src/kitchen/gemini';
 import { getRecipes } from '../../src/kitchen/kitchen';
 import { DEFAULT_PREFS } from '../../src/kitchen/types';

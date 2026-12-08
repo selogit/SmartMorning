@@ -1,9 +1,3 @@
-/**
- * Klient Otwartych Danych Kolejowych PKP PLK (https://pdp-api.plk-sa.pl).
- * Rozkład (/schedules) daje numer, przewoźnika i peron; wykonanie (/operations) daje opóźnienia.
- * Łączymy je po parze (scheduleId, orderId). Czasy są lokalne (Europe/Warsaw) bez strefy.
- */
-
 const BASE = 'https://pdp-api.plk-sa.pl/api/v1';
 const TIMEOUT_MS = 15000;
 
@@ -18,12 +12,10 @@ export interface PlannedTrain {
   number: string;
   name?: string;
   carrier?: string;
-  /** Odjazd z A „HH:MM” i offset doby. */
   departure: string;
   departureDay: number;
   platform?: string;
   track?: string;
-  /** Przyjazd do B „HH:MM”. */
   arrival?: string;
 }
 
@@ -32,7 +24,6 @@ export interface TrainLive {
   plannedDeparture?: string;
   actualDeparture?: string;
   cancelled: boolean;
-  /** S = nie wyjechał, P = w drodze, C = zakończył, X = odwołany, Q = częściowo odwołany. */
   status?: string;
   operatingDate?: string;
 }
@@ -41,7 +32,6 @@ export interface PlkDisruption {
   id: number;
   message: string;
   type?: string;
-  /** Klucze kursów (scheduleId:orderId), których dotyczy. */
   routes: string[];
 }
 
@@ -71,7 +61,6 @@ async function get(path: string, params: Record<string, string | number | boolea
   }
 }
 
-/** „07:42:00” → „07:42”. */
 const hhmm = (t?: string | null) => (t ? t.slice(0, 5) : undefined);
 export const routeKey = (scheduleId: number, orderId: number) => `${scheduleId}:${orderId}`;
 
@@ -107,7 +96,6 @@ export function parseSchedules(j: any, fromId: number, toId: number): PlannedTra
   return out.sort((a, b) => a.departureDay - b.departureDay || a.departure.localeCompare(b.departure));
 }
 
-/** Pociągi z A do B w danym dniu (RRRR-MM-DD). */
 export async function trainsBetween(fromId: number, toId: number, date: string, key: string) {
   const j = await get(
     '/schedules',
@@ -134,14 +122,12 @@ export function parseOperations(j: any, stationId: number): Map<string, TrainLiv
     for (const k of [routeKey(t.scheduleId, t.orderId), t.trainOrderId ? routeKey(t.scheduleId, t.trainOrderId) : null]) {
       if (!k) continue;
       const prev = map.get(k);
-      // Przy kilku dniach kursowania zostaw najnowszy.
       if (!prev || (live.operatingDate ?? '') >= (prev.operatingDate ?? '')) map.set(k, live);
     }
   }
   return map;
 }
 
-/** Wykonanie (opóźnienia) wszystkich pociągów przez stację. */
 export async function liveAtStation(stationId: number, key: string) {
   const j = await get('/operations', { stations: stationId, withPlanned: true, pageSize: 2000 }, key);
   return parseOperations(j, stationId);
