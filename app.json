@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "ModernBudzik",
-    "slug": "ModernBudzik",
+    "name": "SmartMorning",
+    "slug": "SmartMorning",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -29,7 +29,7 @@
         "WAKE_LOCK",
         "ACTIVITY_RECOGNITION"
       ],
-      "package": "com.anonymous.ModernBudzik"
+      "package": "com.selogit.smartmorning"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -56,6 +56,6 @@
       "./plugins/withReleaseNoMinify",
       "./plugins/withLockScreenAlarm"
     ],
-    "scheme": "modernbudzik"
+    "scheme": "smartmorning"
   }
 }
