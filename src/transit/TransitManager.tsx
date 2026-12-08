@@ -31,8 +31,6 @@ const today = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-/* ───────────── wspólne ───────────── */
-
 function FlowScreen({ title, onCancel, children }: { title: string; onCancel: () => void; children: React.ReactNode }) {
   const bottomInset = useSafeAreaInsets().bottom;
   return (
@@ -74,8 +72,6 @@ function Row({ title, sub, onPress, right }: { title: string; sub?: string; onPr
     </TouchableOpacity>
   );
 }
-
-/* ───────────── pociąg ───────────── */
 
 function StationSearch({ plkKey, placeholder, onPick }: { plkKey: string; placeholder: string; onPick: (s: PlkStation) => void }) {
   const [q, setQ] = useState('');
@@ -192,8 +188,6 @@ function AddTrain({ plkKey, onDone, onCancel }: { plkKey: string; onDone: () => 
     </FlowScreen>
   );
 }
-
-/* ───────────── autobus / tramwaj ───────────── */
 
 function AddZtm({ ztmKey, onDone, onCancel }: { ztmKey: string; onDone: () => void; onCancel: () => void }) {
   const { addTrip, loadStops } = useTransit();
@@ -328,9 +322,6 @@ function AddZtm({ ztmKey, onDone, onCancel }: { ztmKey: string; onDone: () => vo
   );
 }
 
-/* ───────────── całość ───────────── */
-
-/** Klucze API, zapisane połączenia i ich dodawanie — w ekranie Dojazd i w opcjach kafelka. */
 export default function TransitManager() {
   const { settings, removeTrip, refresh } = useTransit();
   const { keys } = useApiKeys();

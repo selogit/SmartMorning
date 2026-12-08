@@ -1,4 +1,3 @@
-/** Testy integracyjne: plany dnia + AsyncStorage, migracje formatów, uszkodzone dane. */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { loadPlans, savePlans, defaultRoutine, emptyRoutine, migrateTiles, planForDate, makeTile } from '../../src/routine/storage';
 
@@ -39,7 +38,7 @@ describe('savePlans → loadPlans (pełny cykl zapis/odczyt)', () => {
     expect(plan.id).toMatch(/^plan-/);
     expect(plan.name).toBe('Plan dnia');
     expect(plan.days).toEqual([0, 1, 2, 3, 4, 5, 6]);
-    expect(plan.tiles[0].size).toBe('medium'); // brakujący rozmiar uzupełniony
+    expect(plan.tiles[0].size).toBe('medium');
     expect(plan.startAfterAlarm).toBe(true);
   });
 

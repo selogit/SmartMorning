@@ -14,7 +14,6 @@ export default function SettingsScreen() {
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
   const accentName = ACCENTS.find(a => a.color === accent)?.name ?? '';
 
-  // key={accent}: po zmianie koloru ekran rysuje się od nowa z nowymi stylami.
   return (
     <SafeAreaView style={s.container} key={accent}>
       <StatusBar barStyle="dark-content" />

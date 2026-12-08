@@ -1,4 +1,3 @@
-/** Testy jednostkowe: src/routine/chain.ts */
 import { moveTile, removeTile, scheduleTimes } from '../../src/routine/chain';
 import { Routine, RoutineTile } from '../../src/routine/types';
 

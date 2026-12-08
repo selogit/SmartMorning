@@ -1,4 +1,3 @@
-
 export type ApiKeyId = 'gemini' | 'plk' | 'ztm' | 'openMeteo';
 export type ApiKeys = Partial<Record<ApiKeyId, string>>;
 
@@ -64,7 +63,6 @@ export const cleanKey = (value?: string | null): string | undefined => {
 
 export const maskKey = (key: string) => (key.length <= 10 ? '••••' : `${key.slice(0, 4)}…${key.slice(-4)}`);
 
-/** Klucz ZTM ze starego portalu (api.um.warszawa.pl) nie jest tokenem JWT. */
 export const ztmLooksOld = (key?: string) => !!key && !key.trim().startsWith('eyJ');
 
 export interface KeyStore {
@@ -130,7 +128,6 @@ export function extractLegacyKeys(transitRaw: string | null, weatherRaw: string 
   return { keys, transit, weather };
 }
 
-/** Najpierw zapis do SecureStore, potem usunięcie ze starych miejsc — przerwanie w połowie niczego nie gubi. */
 export async function migrateLegacyKeys(store: KeyStore, storage: PlainStorage): Promise<ApiKeys> {
   if ((await storage.getItem(MIGRATED_FLAG)) === '1') return {};
   const [transitRaw, weatherRaw] = await Promise.all([storage.getItem('transit'), storage.getItem('weather')]);

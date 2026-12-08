@@ -5,12 +5,10 @@ import { INK } from '../theme';
 const SIZE = 22;
 const THICK = 2.5;
 const HEAD = 11;
-// Kwadrat z lewą i dolną krawędzią obrócony o 45° daje grot „<” z czubkiem po lewej, w połowie wysokości.
 const TIP_X = 3;
 const HEAD_LEFT = TIP_X - HEAD / 2 + (HEAD * Math.SQRT2) / 2;
 const MID = SIZE / 2;
 
-/** Strzałka z kształtów, nie znak „←” — czcionki Androida różnie go wyśrodkowują. */
 export default function BackArrow({ color = INK }: { color?: string }) {
   return (
     <View style={s.box}>

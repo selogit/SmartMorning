@@ -1,8 +1,6 @@
-/** Testy jednostkowe: src/routine/grid.ts */
 import { layoutGrid, cellAt, SPAN, GRID_COLS } from '../../src/routine/grid';
 import { TileSize } from '../../src/routine/types';
 
-/** Sprawdza, że żadne dwa kafelki nie nachodzą na siebie. */
 function assertNoOverlap(cells: { col: number; row: number; w: number; h: number }[]) {
   const taken = new Set<string>();
   for (const c of cells) {
@@ -46,10 +44,9 @@ describe('layoutGrid', () => {
   });
 
   it('plansza jest zawsze pełna — dziury są wypełniane poszerzeniem sąsiadów', () => {
-    // small (1×1) obok medium (2×2) zostawia dziury, które algorytm ma domknąć.
     const { cells, rows } = layoutGrid(['small', 'medium', 'small']);
     const covered = assertNoOverlap(cells);
-    expect(covered.size).toBe(rows * GRID_COLS); // każda komórka zajęta
+    expect(covered.size).toBe(rows * GRID_COLS);
   });
 
   it('pusta lista → pusta plansza', () => {

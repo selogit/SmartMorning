@@ -1,4 +1,3 @@
-/** Testy integracyjne: Open-Meteo (fetch zamockowany) → porady → checklista. */
 import { fetchForecast, searchPlaces } from '../../src/weather/api';
 import { adviceFor, morningWindow } from '../../src/weather/advice';
 import { weatherItems } from '../../src/routine/checklist';
@@ -12,7 +11,6 @@ const place: WeatherPlace = {
   timezone: 'Europe/Warsaw',
 };
 
-/** Odpowiedź Open-Meteo w kształcie z dokumentacji (skrócona). */
 const openMeteoResponse = {
   timezone: 'Europe/Warsaw',
   current: {
@@ -103,7 +101,7 @@ describe('API → advice → checklista (przepływ między modułami)', () => {
     expect(w.hours.map(h => h.time)).toEqual(openMeteoResponse.hourly.time);
 
     const tips = adviceFor(f);
-    expect(tips.some(t => t.includes('Śnieg'))).toBe(true); // kod 71 rano
+    expect(tips.some(t => t.includes('Śnieg'))).toBe(true);
     expect(tips.some(t => t.includes('parasol') && t.includes('70%'))).toBe(true);
 
     const items = weatherItems(f, ['Klucze', 'Portfel']);

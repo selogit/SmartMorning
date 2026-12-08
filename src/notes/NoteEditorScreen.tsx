@@ -71,7 +71,6 @@ export default function NoteEditorScreen() {
   bodyRef.current = body;
   const deleted = useRef(false);
 
-  // Wczytanie treści, gdy notatki doczytają się po otwarciu ekranu.
   const initialised = useRef(!!note);
   useEffect(() => {
     if (!initialised.current && note) {
@@ -81,14 +80,12 @@ export default function NoteEditorScreen() {
     }
   }, [note]);
 
-  // Wymuszone zaznaczenie (po akcji z paska) trzymamy tylko przez chwilę — potem oddajemy kontrolę klawiaturze.
   useEffect(() => {
     if (!forcedSel) return;
     const t = setTimeout(() => setForcedSel(undefined), 60);
     return () => clearTimeout(t);
   }, [forcedSel]);
 
-  // Pusta notatka znika po wyjściu z edytora.
   useEffect(
     () => () => {
       if (!deleted.current && bodyRef.current.trim() === '') deleteNote(id);

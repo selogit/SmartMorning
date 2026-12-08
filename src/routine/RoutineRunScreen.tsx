@@ -43,7 +43,6 @@ function openTile(tile: RoutineTile) {
   const url = tile.url ?? info.url;
   if (!url) return;
   const fail = () => Alert.alert('Nie udało się otworzyć', url);
-  // Najpierw aplikacja (jeśli kafelek ma jej link), a gdy jej nie ma — strona.
   if (info.appUrl && !tile.url) Linking.openURL(info.appUrl).catch(() => Linking.openURL(url).catch(fail));
   else Linking.openURL(url).catch(fail);
 }
@@ -57,7 +56,6 @@ export default function RoutineRunScreen() {
   const bottomInset = useSafeAreaInsets().bottom;
   const { plans, todayPlan } = useRoutine();
   const { notes, updateNote, createNote } = useNotes();
-  // Notatki utworzone w krokach „Nowa notatka” (indeks kroku → id), żeby po powrocie nie tworzyć kolejnej.
   const [createdNotes, setCreatedNotes] = useState<Record<number, string>>({});
   const todayNotes = useMemo(() => notesForDay(notes, todayKey()), [notes]);
   const params = useLocalSearchParams<{ afterAlarm?: string; plan?: string }>();
@@ -65,7 +63,6 @@ export default function RoutineRunScreen() {
   const chain = useMemo(() => orderedChain(routine), [routine]);
   const times = useMemo(() => scheduleTimes(chain), [chain]);
 
-  // Po wyłączeniu budzika pierwszy krok (Budzik) jest już zaliczony.
   const startIndex = params.afterAlarm === '1' && chain[0]?.kind === 'alarm' ? 1 : 0;
   const [index, setIndex] = useState(startIndex);
 
@@ -87,7 +84,6 @@ export default function RoutineRunScreen() {
   const isKitchenStep = current?.kind === 'kitchen';
   const transit = useTransit();
 
-  // Dojazd: sprawdź od razu po wejściu w krok i odświeżaj co 2 minuty (limit PLK: 100 zapytań/h).
   useEffect(() => {
     if (!isTransitStep) return;
     transit.refresh();
@@ -101,7 +97,6 @@ export default function RoutineRunScreen() {
     : undefined;
   const [autoOpened, setAutoOpened] = useState<Record<number, boolean>>({});
 
-  // „Otwórz od razu”: przy wejściu w krok Muzyka otwórz playlistę (raz na krok).
   useEffect(() => {
     if (isMusicStep && current?.autoOpen && playlist && !autoOpened[index]) {
       setAutoOpened(prev => ({ ...prev, [index]: true }));
@@ -113,7 +108,6 @@ export default function RoutineRunScreen() {
   const createdNote = createdId ? notes.find(n => n.id === createdId) : undefined;
   const pickedNote = current?.noteId ? notes.find(n => n.id === current.noteId) : undefined;
 
-  // Notatki pokazane w kroku Notatnik, zależnie od trybu kafelka.
   const stepNotes = !isNotesStep
     ? []
     : noteMode === 'pick'
@@ -132,7 +126,6 @@ export default function RoutineRunScreen() {
     router.push(`/notes/${note.id}?edit=1`);
   };
 
-  // „Nowa notatka”: po wejściu w krok od razu otwórz pustą notatkę (tylko raz na krok).
   useEffect(() => {
     if (isNotesStep && noteMode === 'new' && !createdNotes[index]) writeNewNote();
   }, [index, isNotesStep, noteMode]);
@@ -148,7 +141,6 @@ export default function RoutineRunScreen() {
         else writeNewNote();
         return;
       }
-      // Jedna notatka do pokazania — otwórz ją bezpośrednio.
       if (stepNotes.length === 1) {
         router.push(`/notes/${stepNotes[0].id}`);
         return;

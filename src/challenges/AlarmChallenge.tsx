@@ -14,12 +14,9 @@ import {
   phrasesMatch,
 } from './challenges';
 
-/** Odchylenie od 1 g (grawitacja), powyżej którego ruch liczy się jako potrząśnięcie. */
 const SHAKE_THRESHOLD_G = 0.9;
 const SHAKE_DEBOUNCE_MS = 220;
-/** Po tylu sekundach przy zadaniu z czujnikiem pojawia się awaryjne wyjście (działanie). */
 const SENSOR_ESCAPE_AFTER_S = 30;
-/** Przy kodzie QR wyjście awaryjne pojawia się później — trzeba dać czas na dojście do kodu. */
 const QR_ESCAPE_AFTER_S = 60;
 
 const tabular = ['tabular-nums' as const];
@@ -39,8 +36,6 @@ function ProgressBar({ value, total }: { value: number; total: number }) {
     </View>
   );
 }
-
-/* ───────────── Matematyka ───────────── */
 
 const KEYS = [
   ['1', '2', '3'],
@@ -73,7 +68,6 @@ function MathChallenge({ difficulty, count, notice, onComplete }: MathProps) {
       setSolved(next);
       setWrong(false);
     } else {
-      // Nowe działanie po błędzie, żeby nie dało się zgadywać na ślepo.
       setWrong(true);
     }
     setProblem(generateMathProblem(difficulty));
@@ -141,8 +135,6 @@ function MathChallenge({ difficulty, count, notice, onComplete }: MathProps) {
   );
 }
 
-/* ───────────── Fraza ───────────── */
-
 function PhraseChallenge({ phrase, onComplete }: { phrase: string; onComplete: () => void }) {
   const [text, setText] = useState('');
   const done = useRef(false);
@@ -194,8 +186,6 @@ function PhraseChallenge({ phrase, onComplete }: { phrase: string; onComplete: (
     </ScrollView>
   );
 }
-
-/* ───────────── Potrząśnięcie ───────────── */
 
 interface SensorProps {
   target: number;
@@ -258,8 +248,6 @@ function ShakeChallenge({ target, onComplete, onUnavailable }: SensorProps) {
     </View>
   );
 }
-
-/* ───────────── Kroki ───────────── */
 
 function StepsChallenge({ target, onComplete, onUnavailable }: SensorProps) {
   const [steps, setSteps] = useState(0);
@@ -326,8 +314,6 @@ function StepsChallenge({ target, onComplete, onUnavailable }: SensorProps) {
   );
 }
 
-/* ───────────── Kod QR ───────────── */
-
 interface QrProps {
   expected: string;
   label?: string;
@@ -367,8 +353,6 @@ function QrChallenge({ expected, label, onComplete, onUnavailable }: QrProps) {
   );
 }
 
-/* ───────────── Pojedyncze zadanie (z awaryjnym działaniem) ───────────── */
-
 interface SingleProps {
   kind: ChallengeKind;
   challenge: ChallengeConfig;
@@ -390,7 +374,6 @@ function SingleChallenge({ kind, challenge, onComplete }: SingleProps) {
 
   let body: React.ReactNode = null;
   if (fallback !== null) {
-    // Wyjście awaryjne z QR jest trudniejsze — nie może być wygodniejsze niż wstanie z łóżka.
     body = (
       <MathChallenge
         difficulty={isQr ? 'hard' : 'medium'}
@@ -448,11 +431,8 @@ function SingleChallenge({ kind, challenge, onComplete }: SingleProps) {
   );
 }
 
-/* ───────────── Sekwencja zadań ───────────── */
-
 interface AlarmChallengeProps {
   challenge: ChallengeConfig;
-  /** Indeks bieżącego zadania — trzymany wyżej, żeby „Wróć” nie kasował postępu. */
   step: number;
   onStepComplete: () => void;
   onBack: () => void;

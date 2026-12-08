@@ -1,9 +1,3 @@
-/**
- * Klient ZTM na nowym portalu miasta dane.um.warszawa.pl (od X 2026; stare api.um.warszawa.pl wygasa).
- * POST /api/action/<akcja>, nagłówek Authorization: <token JWT „eyJ…”> (bez „Bearer”), body JSON.
- * Odpowiedzi to tablice wierszy {key, value} — czasem gołe, czasem w { values } lub { result }.
- */
-
 const BASE = 'https://dane.um.warszawa.pl/api/action/';
 const TIMEOUT_MS = 15000;
 
@@ -19,7 +13,6 @@ export interface ZtmStop {
 }
 
 export interface ZtmDeparture {
-  /** „HH:MM:SS”, godzina może przekraczać 24 (kursy po północy). */
   time: string;
   direction: string;
   brigade: string;
@@ -31,7 +24,6 @@ export interface ZtmVehicle {
   brigade: string;
   lat: number;
   lon: number;
-  /** Czas raportu (ms). */
   at: number;
 }
 
@@ -48,7 +40,6 @@ async function call(action: string, token: string, body?: object): Promise<any> 
     if (res.status === 401 || res.status === 403) throw new ZtmError('Klucz ZTM jest nieprawidłowy (potrzebny klucz z dane.um.warszawa.pl)');
     if (!res.ok) throw new ZtmError(`Serwer miasta odpowiedział błędem (HTTP ${res.status})`);
     const j = await res.json();
-    // Zły token: 200 z { result: "false", error: ... }.
     if (j && !Array.isArray(j) && (j.result === 'false' || j.result === false) && j.error) {
       throw new ZtmError(`Serwer miasta: ${String(j.error)}`);
     }
@@ -61,7 +52,6 @@ async function call(action: string, token: string, body?: object): Promise<any> 
   }
 }
 
-/** Zamienia odpowiedź „wiersze klucz–wartość” na zwykłe obiekty. */
 export function rowsToRecords(body: any): Record<string, string | null>[] {
   const rows: any[] = Array.isArray(body) ? body : Array.isArray(body?.result) ? body.result : body?.values ? [body] : [];
   return rows
@@ -92,7 +82,6 @@ export function parseStops(body: any): ZtmStop[] {
     }));
 }
 
-/** Wszystkie przystanki (kilka tysięcy słupków) — pobierać rzadko i trzymać w pamięci. */
 export async function fetchStops(token: string) {
   return parseStops(await call('get_ztm_przystanki_komunikacji_miejskiej', token));
 }
@@ -122,12 +111,10 @@ export function parseDepartures(body: any): ZtmDeparture[] {
     .sort((a, b) => a.time.localeCompare(b.time));
 }
 
-/** Rozkład linii z przystanku na dziś. */
 export async function departures(stopId: string, stopNr: string, line: string, token: string) {
   return parseDepartures(await call('get_ztm_odjazdy_linii_z_przystanku', token, { busstopId: stopId, busstopNr: stopNr, line }));
 }
 
-/** „2026-10-17 16:09:38” (czas lokalny) → ms. */
 export function localDateTimeToMs(s: string) {
   const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/.exec(s);
   if (!m) return NaN;
@@ -146,10 +133,8 @@ export function parseVehicles(body: any): ZtmVehicle[] {
   return out;
 }
 
-/** Tramwaje mają numery 1–2-cyfrowe; reszta (3 cyfry, N, E, L, Z…) to autobusy. */
 export const isTramLine = (line: string) => /^\d{1,2}$/.test(line.trim());
 
-/** Pozycje GPS pojazdów (autobusy: type 1, tramwaje: type 2), odświeżane przez miasto co ~10 s. */
 export async function vehicles(line: string, token: string) {
   return parseVehicles(await call('get_ztm_lokalizacja_pojazdow', token, { type: isTramLine(line) ? 2 : 1 })).filter(
     v => v.line === line.trim()

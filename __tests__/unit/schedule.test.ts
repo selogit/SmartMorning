@@ -1,4 +1,3 @@
-/** Testy jednostkowe: src/alarm/schedule.ts (planowanie następnego dzwonienia, także w tle). */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Alarm } from '../../src/alarm/types';
 
@@ -61,7 +60,7 @@ beforeEach(() => {
   storage.__reset();
   triggers.clear();
   displayed.clear();
-  jest.useFakeTimers({ now: new Date(2026, 11, 8, 7, 0, 5) }); // wtorek 07:00:05 — alarm właśnie zadzwonił
+  jest.useFakeTimers({ now: new Date(2026, 11, 8, 7, 0, 5) });
 });
 
 afterEach(() => jest.useRealTimers());
@@ -82,7 +81,7 @@ describe('rescheduleAfterRing', () => {
     const next = triggers.get(nextSlotId(a.id));
     expect(next?.alarmId).toBe(a.id);
     expect(new Date(next!.timestamp)).toEqual(new Date(2026, 11, 9, 7, 0, 0, 0));
-    expect(triggers.has(a.id)).toBe(false); // nie rusza wyzwalacza, który właśnie się wyświetlił
+    expect(triggers.has(a.id)).toBe(false);
   });
 
   it('dzwonienie z drugiego slotu planuje następne w pierwszym', async () => {

@@ -6,9 +6,7 @@ export interface Note {
   body: string;
   createdAt: number;
   updatedAt: number;
-  /** „RRRR-MM-DD” dla notatki dnia. */
   dayKey?: string;
-  /** „RRRR-MM-DD” — w tym dniu notatka pojawi się na stronie głównej i w planie. */
   showOn?: string;
 }
 
@@ -46,7 +44,6 @@ export const keyToDate = (key: string) => {
   return new Date(y, m - 1, d);
 };
 
-/** „dziś”, „jutro”, „wczoraj” albo „pn 27.10”. */
 export function dayLabel(key: string) {
   if (key === todayKey()) return 'dziś';
   if (key === addDaysKey(1)) return 'jutro';
@@ -55,7 +52,6 @@ export function dayLabel(key: string) {
   return `${SHORT_WEEKDAYS[d.getDay()]} ${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}`;
 }
 
-/** Notatki na dany dzień: ustawione do pokazania + notatka dnia. Najpierw ustawione. */
 export const notesForDay = (notes: Note[], key: string) =>
   notes
     .filter(n => n.showOn === key || n.dayKey === key)

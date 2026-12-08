@@ -1,4 +1,3 @@
-/** Testy jednostkowe: src/news/rss.ts */
 import { decodeEntities, parseRssDate, parseRss } from '../../src/news/rss';
 
 describe('decodeEntities', () => {

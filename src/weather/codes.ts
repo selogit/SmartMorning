@@ -1,4 +1,3 @@
-/** Kody pogody WMO (Open-Meteo) → opis po polsku i symbol. */
 interface CodeInfo {
   label: string;
   icon: string;

@@ -1,6 +1,5 @@
 import { NewsItem, parseRss } from './rss';
 
-/** Tematy Google News; 'top' = najważniejsze wiadomości. */
 export type TopicId =
   | 'top'
   | 'NATION'
@@ -30,13 +29,11 @@ const BASE = 'https://news.google.com/rss';
 const LOCALE = 'hl=pl&gl=PL&ceid=PL:pl';
 const TIMEOUT_MS = 12000;
 
-/** Klucz kanału: temat albo „q:<hasło>”. */
 export type FeedKey = TopicId | `q:${string}`;
 
 export function feedUrl(key: FeedKey) {
   if (key === 'top') return `${BASE}?${LOCALE}`;
   if (key.startsWith('q:')) {
-    // Tylko wiadomości z ostatnich 2 dni.
     return `${BASE}/search?q=${encodeURIComponent(`${key.slice(2)} when:2d`)}&${LOCALE}`;
   }
   return `${BASE}/headlines/section/topic/${key}?${LOCALE}`;
@@ -58,12 +55,10 @@ export async function fetchFeed(key: FeedKey): Promise<NewsItem[]> {
   }
 }
 
-/** Łączy kilka kanałów w jeden przegląd: bez duplikatów (ten sam tytuł), od najnowszych. */
 export function mergeFeeds(feeds: NewsItem[][], limit = 30): NewsItem[] {
   const seen = new Set<string>();
   const out: NewsItem[] = [];
   const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9ąćęłńóśźżäöüéè]+/g, ' ').trim();
-  // Przeplatamy kanały, żeby jeden temat nie zdominował przeglądu.
   const max = Math.max(0, ...feeds.map(f => f.length));
   for (let i = 0; i < max; i++) {
     for (const f of feeds) {

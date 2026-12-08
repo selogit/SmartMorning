@@ -46,8 +46,6 @@ function useLatest<T>(value: T) {
   return ref;
 }
 
-/* ───────────── Kafelek ───────────── */
-
 interface TileViewProps {
   tile: RoutineTile;
   index: number;
@@ -60,14 +58,12 @@ interface TileViewProps {
   time: string | null;
   editMode: boolean;
   selected: boolean;
-  /** Przesunięcie palca (tylko przeciągany kafelek) — animowane natywnie, bez przerysowywania ekranu. */
   pan: Animated.ValueXY | null;
   onPress: (id: string) => void;
   onLongPress: (id: string) => void;
   onDragStart: (id: string) => void;
   onDragMove: (dx: number, dy: number) => void;
   onDragEnd: () => void;
-  /** Tylko Budzik: on = alarm włączony, off = wyłączony, none = brak połączonego alarmu. */
   alarmState?: 'on' | 'off' | 'none';
 }
 
@@ -191,8 +187,6 @@ const TileView = memo(function TileView(props: TileViewProps) {
   );
 });
 
-/* ───────────── Ekran planszy ───────────── */
-
 export default function PlanBoardScreen() {
   const bottomInset = useSafeAreaInsets().bottom;
   const { plans, todayPlan, updatePlan, addPlan, removePlan, setPlanDays } = useRoutine();
@@ -242,7 +236,6 @@ export default function PlanBoardScreen() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editing, setEditing] = useState<RoutineTile | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  // Przeciąganie: kolejność trzymana lokalnie i zapisywana do planu dopiero po puszczeniu kafelka.
   const [drag, setDrag] = useState<{ id: string; start: Rect } | null>(null);
   const [dragOrder, setDragOrder] = useState<string[] | null>(null);
   const pan = useRef(new Animated.ValueXY()).current;
@@ -257,7 +250,6 @@ export default function PlanBoardScreen() {
   const times = useMemo(() => scheduleTimes(tiles), [tiles]);
   const { cells, rows } = useMemo(() => layoutGrid(tiles.map(t => t.size ?? 'medium')), [tiles]);
 
-  // Siatka 4 kolumn na całą szerokość; przy niewielu rzędach kafelki wyciągają się na wysokość planszy.
   const colW = size.w > 0 ? (size.w - 2 * PAD + GAP) / GRID_COLS : 0;
   const fitH = rows > 0 ? (size.h - 2 * PAD + GAP) / rows : colW;
   const rowH = Math.max(colW, Math.min(colW * 1.6, fitH));
@@ -288,7 +280,6 @@ export default function PlanBoardScreen() {
     setDragOrder(null);
   };
 
-  // Aktualne wartości dla stabilnych callbacków (kafelki są memo i nie przerysowują się bez potrzeby).
   const live = useLatest({ tiles, cells, colW, rowH, editMode, drag, rectOf });
 
   const onPress = useCallback((id: string) => {

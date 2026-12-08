@@ -3,7 +3,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import { ApiKeyId, ApiKeys, KeyStore, loadKeys, migrateLegacyKeys, saveKey } from './keys';
 
-/** SecureStore: szyfrowanie kluczem z Android Keystore, bez kopii zapasowej. */
 const secure: KeyStore = {
   get: name => SecureStore.getItemAsync(name),
   set: (name, value) => SecureStore.setItemAsync(name, value),
