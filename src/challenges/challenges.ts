@@ -6,16 +6,13 @@ export const DIFFICULTIES: Difficulty[] = ['veryEasy', 'easy', 'medium', 'hard',
 export const CHALLENGE_KINDS: ChallengeKind[] = ['math', 'phrase', 'shake', 'steps', 'qr'];
 
 export interface ChallengeConfig {
-  /** Zadania w kolejności wykonywania; pusta lista = brak zadań. */
   types: ChallengeKind[];
   mathDifficulty: Difficulty;
   mathCount: number;
   phrase: string;
   shakeCount: number;
   stepCount: number;
-  /** Kod (QR lub kreskowy), który wyłącza alarm. */
   qrValue?: string;
-  /** Gdzie jest kod, np. „Łazienka” — podpowiedź na ekranie pobudki. */
   qrLabel?: string;
 }
 
@@ -74,7 +71,6 @@ type StoredChallenge = Partial<ChallengeConfig> & { type?: string };
 const isKind = (t: unknown): t is ChallengeKind =>
   typeof t === 'string' && (CHALLENGE_KINDS as string[]).includes(t);
 
-/** Uzupełnia braki i migruje stary format (`type` → `types`). */
 export const normalizeChallenge = (c?: StoredChallenge | null): ChallengeConfig => {
   const { type, ...rest } = c ?? {};
   const raw: unknown[] = Array.isArray(rest.types) ? rest.types : type ? [type] : [];
@@ -158,11 +154,9 @@ export function generateMathProblem(difficulty: Difficulty): MathProblem {
 
 const normalizePhrase = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase();
 
-/** Porównanie bez względu na wielkość liter i nadmiarowe spacje (polskie znaki są wymagane). */
 export const phrasesMatch = (input: string, target: string) =>
   normalizePhrase(input) === normalizePhrase(target);
 
-/** Ile pierwszych znaków wpisanego tekstu zgadza się z frazą (bez względu na wielkość liter). */
 export function matchedPrefixLength(input: string, target: string) {
   const a = input.toLowerCase();
   const b = target.toLowerCase();

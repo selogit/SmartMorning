@@ -10,7 +10,6 @@ const toMin = (hhmm: string) => {
 const fmt = (min: number) => `${pad(Math.floor((((min % 1440) + 1440) % 1440) / 60))}:${pad(((min % 60) + 60) % 60)}`;
 export const nowMin = (d = new Date()) => d.getHours() * 60 + d.getMinutes();
 
-/** Pociąg z rozkładu najbliższy zapisanej godzinie (najwyżej 20 min różnicy). */
 export function pickTrain(trains: PlannedTrain[], time: string): PlannedTrain | undefined {
   const target = toMin(time);
   let best: PlannedTrain | undefined;
@@ -67,7 +66,6 @@ export function trainStatus(
   } else if (live) {
     headline = 'jeszcze bez danych';
   } else {
-    // Brak w wykonaniu: albo jeszcze nie ruszył, albo kurs już minął.
     headline = toMin(train.departure) < nowMin(now) - 30 ? 'odjechał' : 'wg rozkładu';
   }
 
@@ -82,7 +80,6 @@ export function trainStatus(
   };
 }
 
-/** Odjazdy do pokazania: konkretny (gdy zapisano godzinę) albo dwa najbliższe. */
 export function pickDepartures(deps: ZtmDeparture[], time: string | undefined, now = new Date()) {
   const cur = nowMin(now);
   const withMin = deps.map(d => ({ d, m: toMin(d.time) }));
@@ -97,7 +94,6 @@ export function pickDepartures(deps: ZtmDeparture[], time: string | undefined, n
   return withMin.filter(x => x.m >= cur - 1).slice(0, 2);
 }
 
-/** Odległość w km (wzór haversine). */
 export function distanceKm(aLat: number, aLon: number, bLat: number, bLon: number) {
   const R = 6371;
   const dLat = ((bLat - aLat) * Math.PI) / 180;
@@ -110,15 +106,14 @@ export function distanceKm(aLat: number, aLon: number, bLat: number, bLon: numbe
 
 const stripZeros = (s: string) => s.replace(/^0+(?=\d)/, '');
 
-/** Szacunek z GPS (pojazd tej samej brygady, ~17 km/h) — przybliżenie, ZTM nie podaje opóźnień. */
 export function gpsEstimate(dep: ZtmDeparture, vehicles: ZtmVehicle[], trip: ZtmTrip, now = new Date()) {
   if (trip.lat === undefined || trip.lon === undefined || !dep.brigade) return null;
   const v = vehicles.find(x => stripZeros(x.brigade) === stripZeros(dep.brigade));
   if (!v) return null;
   const km = distanceKm(v.lat, v.lon, trip.lat, trip.lon);
   const ageMin = (now.getTime() - v.at) / 60000;
-  if (ageMin > 5 || km > 12) return null; // nieaktualny albo daleko (np. na innym kursie)
-  const speedKmh = 17; // średnia prędkość w mieście wraz z przystankami
+  if (ageMin > 5 || km > 12) return null;
+  const speedKmh = 17;
   const etaMin = Math.round((km / speedKmh) * 60);
   return { km, etaMin };
 }
@@ -137,7 +132,6 @@ export function ztmStatus(
   const cur = nowMin(now);
   const lines = picked.map(({ d, m }) => {
     const inMin = m - cur;
-    // Po odjeździe ta brygada jedzie już innym kursem — GPS nie dotyczy tego odjazdu.
     const upcoming = inMin >= -2 && inMin <= 90;
     const est = vehicles && upcoming ? gpsEstimate(d, vehicles, trip, now) : null;
     const when = `${d.time.slice(0, 5)}${inMin >= 0 && inMin <= 90 ? ` (za ${inMin} min)` : ''}`;

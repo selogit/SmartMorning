@@ -11,7 +11,6 @@ import { isAlarmChannelAvailable } from '../../modules/alarm-channel';
 const ALARM_CHANNEL = 'wake_alarm_v3';
 const OK = '#2E7D32';
 
-/** ok = działa, bad = alarm może nie zadzwonić, warn = może przeszkadzać, info = nie da się sprawdzić automatycznie. */
 type Status = 'ok' | 'bad' | 'warn' | 'info';
 
 interface Check {
@@ -25,7 +24,6 @@ interface Check {
 const fullScreenSettings = () =>
   Linking.sendIntent('android.settings.MANAGE_APP_USE_FULL_SCREEN_INTENT').catch(() => Linking.openSettings());
 
-/** Sprawdza uprawnienia potrzebne, żeby alarm na pewno zadzwonił; odświeża się po powrocie z ustawień systemu. */
 export default function PermissionsCheck() {
   const { alarms } = useAlarms();
   const [checks, setChecks] = useState<Check[] | null>(null);

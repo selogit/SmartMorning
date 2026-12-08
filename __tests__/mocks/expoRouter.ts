@@ -1,4 +1,3 @@
-/** Mock expo-router — zapisuje nawigacje zamiast nawigować. */
 export const pushed: string[] = [];
 export const router = {
   push: (path: string) => {

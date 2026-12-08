@@ -3,10 +3,6 @@ import { StyleSheet } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ACCENTS, YELLOW, setAccentValue } from './theme';
 
-/**
- * Zmiana akcentu bez przepisywania ekranów: zapamiętujemy arkusze StyleSheet.create
- * i podmieniamy w nich kolor. Musi być importowany jako pierwszy (index.ts).
- */
 type Sheet = Record<string, Record<string, unknown>>;
 const sheets: Sheet[] = [];
 const sheetApi = StyleSheet as unknown as { create: (obj: Sheet) => Sheet };
@@ -18,12 +14,9 @@ sheetApi.create = (obj: Sheet) => {
 const KEY = 'accent';
 let current = YELLOW;
 
-/** Podmienia kolor akcentu w zapamiętanych stylach i w `YELLOW`. */
 export function applyAccent(color: string) {
   const from = current.toUpperCase();
   if (from === color.toUpperCase()) return;
-  // Style przekazane do widoków RN w trybie DEV zamraża, więc nie zmieniamy ich w miejscu:
-  // w arkuszu podmieniamy cały styl na kopię z nowym kolorem (ekrany czytają `s.nazwa` przy rysowaniu).
   for (const sheet of sheets) {
     if (Object.isFrozen(sheet)) continue;
     for (const [name, style] of Object.entries(sheet)) {
@@ -50,7 +43,6 @@ interface ThemeValue {
 const ThemeContext = createContext<ThemeValue>({ accent: YELLOW, setAccent: () => {} });
 export const useTheme = () => useContext(ThemeContext);
 
-/** Wczytuje zapisany kolor przed pierwszym rysowaniem. Ekrany widoczne przy zmianie robią remount przez `key={accent}`. */
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [accent, setAccentState] = useState<string | null>(null);
 

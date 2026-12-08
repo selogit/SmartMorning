@@ -5,7 +5,6 @@ export const parseTime = (time: string): [number, number] => {
   return [h, m];
 };
 
-/** Najbliższe wystąpienie godziny hh:mm (dziś albo jutro). */
 export const nextOccurrence = (hours: number, minutes: number, from: Date = new Date()) => {
   const target = new Date(from);
   target.setHours(hours, minutes, 0, 0);
@@ -25,20 +24,14 @@ export const formatDuration = (ms: number) => {
 export const timeUntil = (hours: number, minutes: number) =>
   `Zadzwoni za ${formatDuration(nextOccurrence(hours, minutes).getTime() - Date.now())}`;
 
-/** Dni tygodnia jak w Date.getDay(): 0 = niedziela … 6 = sobota. */
 export const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
 export const WORK_DAYS = [1, 2, 3, 4, 5];
 export const WEEKEND_DAYS = [0, 6];
-/** Kolejność wyświetlania (od poniedziałku). */
 export const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 export const DAY_SHORT = ['Nd', 'Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb'];
 
 const sameDays = (a: number[], b: number[]) => a.length === b.length && b.every(d => a.includes(d));
 
-/**
- * Najbliższe dzwonienie alarmu po `from`.
- * days: brak = codziennie (stare alarmy), [] = jednorazowo, inaczej wybrane dni tygodnia.
- */
 export function nextAlarmDate(time: string, days: number[] | undefined, from: Date = new Date()): Date {
   const [h, m] = parseTime(time);
   for (let i = 0; i <= 7; i++) {

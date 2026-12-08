@@ -12,7 +12,6 @@ export interface MusicItem {
 interface Stored {
   service: ServiceId;
   items: MusicItem[];
-  /** Playlista na poranek (★). */
   defaultId?: string;
 }
 
@@ -57,7 +56,6 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
       url: url.trim(),
       service: detectService(url),
     };
-    // Pierwsza dodana playlista od razu staje się domyślną na poranek.
     update(d => ({ ...d, items: [...d.items, item], defaultId: d.defaultId ?? item.id }));
     return item;
   };

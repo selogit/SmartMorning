@@ -1,4 +1,3 @@
-/** Mock AsyncStorage w pamięci — na potrzeby testów integracyjnych. */
 const store = new Map<string, string>();
 
 export default {
@@ -12,7 +11,6 @@ export default {
   clear: async () => {
     store.clear();
   },
-  /** pomocnicze w testach */
   __reset: () => store.clear(),
   __dump: () => Object.fromEntries(store),
 };

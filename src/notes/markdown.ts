@@ -1,9 +1,3 @@
-/**
- * Minimalny Markdown notatek:
- *   # Nagłówek, ## Podtytuł, - punkt, 1. numer, - [ ] / - [x] zadanie, > cytat
- *   **pogrubienie**, *kursywa*, __podkreślenie__, ~~przekreślenie~~
- */
-
 export type LineKind = 'h1' | 'h2' | 'bullet' | 'number' | 'check' | 'quote' | 'text';
 
 export interface LineInfo {
@@ -32,8 +26,6 @@ export function parseLine(line: string): LineInfo {
   return { kind: 'bullet', indent, prefix, content };
 }
 
-/* ───────────── Formatowanie w linii ───────────── */
-
 export interface Span {
   text: string;
   bold?: boolean;
@@ -52,7 +44,6 @@ const MARKERS: [InlineMarker, keyof Style][] = [
   ['*', 'italic'],
 ];
 
-/** Szuka zamknięcia znacznika; przy serii (np. "***") bierze jej koniec, żeby ***x*** = pogrubiona kursywa. */
 function findClose(text: string, mk: string, from: number) {
   let p = text.indexOf(mk, from);
   while (p !== -1 && text[p + mk.length] === mk[0]) p = text.indexOf(mk, p + 1);
@@ -93,8 +84,6 @@ export const plainText = (text: string) =>
     .map(s => s.text)
     .join('');
 
-/* ───────────── Edycja z paska narzędzi ───────────── */
-
 export interface Selection {
   start: number;
   end: number;
@@ -115,7 +104,6 @@ const runLength = (text: string, idx: number, dir: 1 | -1, ch: string) => {
   return n;
 };
 
-/** Czy tuż przed/za zaznaczeniem stoi dokładnie ten znacznik (a nie np. ** przy kursywie). */
 function wrappedBy(text: string, sel: Selection, mk: InlineMarker) {
   if (mk === '*') {
     const before = runLength(text, sel.start, -1, '*');
@@ -130,19 +118,16 @@ export function toggleInline(text: string, sel: Selection, mk: InlineMarker): Ed
   const L = mk.length;
   const selected = text.slice(start, end);
 
-  // Zdejmij znaczniki otaczające zaznaczenie.
   if (start !== end && wrappedBy(text, sel, mk)) {
     return {
       text: text.slice(0, start - L) + selected + text.slice(end + L),
       selection: { start: start - L, end: end - L },
     };
   }
-  // Zaznaczenie zawiera znaczniki (np. zaznaczono całe "**słowo**").
   if (selected.length > 2 * L && selected.startsWith(mk) && selected.endsWith(mk)) {
     const inner = selected.slice(L, -L);
     return { text: text.slice(0, start) + inner + text.slice(end), selection: { start, end: start + inner.length } };
   }
-  // Pusty kursor — wstaw parę i ustaw kursor w środku.
   if (start === end) {
     return { text: text.slice(0, start) + mk + mk + text.slice(end), selection: { start: start + L, end: start + L } };
   }
@@ -174,7 +159,6 @@ const lineBounds = (text: string, sel: Selection) => {
   return { start, end };
 };
 
-/** Rodzaj linii, w której stoi kursor — do podświetlenia przycisków. */
 export function currentLineKind(text: string, sel: Selection): LineKind {
   const { start } = lineBounds(text, { start: sel.start, end: sel.start });
   let end = text.indexOf('\n', start);
@@ -182,7 +166,6 @@ export function currentLineKind(text: string, sel: Selection): LineKind {
   return parseLine(text.slice(start, end)).kind;
 }
 
-/** Włącza/wyłącza nagłówek, listę lub cytat dla wszystkich linii w zaznaczeniu. */
 export function toggleLinePrefix(text: string, sel: Selection, kind: BlockKind): EditResult {
   const { start, end } = lineBounds(text, sel);
   const lines = text.slice(start, end).split('\n');
@@ -201,10 +184,6 @@ export function toggleLinePrefix(text: string, sel: Selection, kind: BlockKind):
   return { text: newText, selection: { start, end: start + block.length } };
 }
 
-/**
- * Wywoływane po każdej zmianie tekstu. Jeśli użytkownik wcisnął Enter w linii listy:
- * kontynuuje listę (kolejny numer, nowy punkt), a na pustym punkcie kończy listę.
- */
 export function continueList(prev: string, next: string, prevSel: Selection): EditResult | null {
   const { start, end } = prevSel;
   if (next !== prev.slice(0, start) + '\n' + prev.slice(end)) return null;
@@ -215,7 +194,6 @@ export function continueList(prev: string, next: string, prevSel: Selection): Ed
   if (info.kind === 'text' || info.kind === 'h1' || info.kind === 'h2') return null;
 
   if (info.content.trim() === '') {
-    // Enter na pustym punkcie = koniec listy (usuń znacznik, nie dodawaj nowej linii).
     const text = prev.slice(0, lineStart) + prev.slice(end);
     return { text, selection: { start: lineStart, end: lineStart } };
   }
@@ -228,7 +206,6 @@ export function continueList(prev: string, next: string, prevSel: Selection): Ed
   return { text, selection: { start: caret, end: caret } };
 }
 
-/** Odhacza/odznacza zadanie w podanej linii (używane w podglądzie). */
 export function toggleCheckAt(text: string, lineIndex: number): string {
   const lines = text.split('\n');
   const info = parseLine(lines[lineIndex] ?? '');

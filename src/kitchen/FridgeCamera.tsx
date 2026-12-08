@@ -8,7 +8,6 @@ import { fold } from './localRecipes';
 
 type Phase = { name: 'camera' } | { name: 'reading' } | { name: 'review'; items: string[] } | { name: 'error'; message: string };
 
-/** Zdjęcie nie jest zapisywane — idzie tylko w zapytaniu do Gemini (base64). */
 export default function FridgeCamera({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>

@@ -1,4 +1,3 @@
-/** Test regresyjny D2: kurs sprawdzany po odjeździe pokazywał „≈ +743 min”. */
 import { ztmStatus } from '../../src/transit/status';
 import { ZtmDeparture, ZtmVehicle } from '../../src/transit/ztm';
 import { ZtmTrip } from '../../src/transit/types';
@@ -20,11 +19,10 @@ const deps: ZtmDeparture[] = [
   { time: '21:50:00', direction: 'Dw. Centralny', brigade: '5' },
 ];
 
-/** Pojazd brygady 5 ok. 2,3 km od przystanku, raport świeży. */
 const vehicle = (now: Date): ZtmVehicle => ({
   line: '520',
   brigade: '5',
-  lat: 52.2287 + 0.0207, // ≈ 2,3 km na północ
+  lat: 52.2287 + 0.0207,
   lon: 21.0035,
   at: now.getTime() - 30_000,
 });
@@ -40,7 +38,7 @@ describe('ztmStatus — szacunek GPS tylko dla kursów, które jeszcze nie odjec
   });
 
   it('nadjeżdżający kurs nadal dostaje szacunek z GPS', () => {
-    const now = new Date(2026, 10, 16, 9, 20); // 2 min przed odjazdem, pojazd 8 min drogi
+    const now = new Date(2026, 10, 16, 9, 20);
     const s = ztmStatus(trip, deps, [vehicle(now)], now);
     expect(s.headline).toBe('≈ +6 min');
     expect(s.tone).toBe('late');
@@ -48,7 +46,7 @@ describe('ztmStatus — szacunek GPS tylko dla kursów, które jeszcze nie odjec
   });
 
   it('kurs punktualny według GPS → ton ok', () => {
-    const now = new Date(2026, 10, 16, 9, 10); // 12 min do odjazdu, pojazd 8 min drogi
+    const now = new Date(2026, 10, 16, 9, 10);
     const s = ztmStatus(trip, deps, [vehicle(now)], now);
     expect(s.headline).toBe('za 12 min');
     expect(s.tone).toBe('ok');

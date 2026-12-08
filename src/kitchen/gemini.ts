@@ -1,4 +1,3 @@
-/** Klucz w nagłówku `x-goog-api-key`, nie w adresie — nie trafia do logów serwerów pośrednich. */
 import { KitchenPrefs, Recipe } from './types';
 
 const BASE = 'https://generativelanguage.googleapis.com/v1beta/models/';
@@ -49,7 +48,6 @@ export interface RecipeRequest {
   exclude?: string[];
 }
 
-/** Tekst użytkownika w prompcie: bez nowych linii i cudzysłowów, przycięty (ochrona przed prompt injection). */
 export const sanitize = (s: string, max = 60) =>
   s.replace(/[\r\n\t"`]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 
@@ -83,7 +81,6 @@ const strList = (v: unknown, maxItems: number, maxLen: number) =>
   Array.isArray(v) ? v.map(x => str(x, maxLen)).filter(Boolean).slice(0, maxItems) : [];
 
 function parseJson(text: string): any {
-  // Model czasem i tak opakuje JSON w ```json … ``` — zdejmujemy to.
   const cleaned = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
   try {
     return JSON.parse(cleaned);
@@ -138,7 +135,6 @@ export function parseFridgeItems(text: string): string[] {
   return normalizeItems(list);
 }
 
-/** Zwraca pierwszego kandydata albo rzuca 'blocked', gdy zadziałał filtr treści. */
 export function firstCandidate(body: any): any {
   if (body?.promptFeedback?.blockReason) {
     throw new GeminiError('Gemini odrzucił zapytanie (filtr treści)', 'blocked');
@@ -174,7 +170,6 @@ export function errorFor(status: number, body: any): GeminiError {
 
 export type Fetch = typeof fetch;
 
-/** Jedno wywołanie generateContent: klucz w nagłówku, limit czasu, błędy HTTP → GeminiError. */
 export async function post(model: string, key: string, body: object, timeoutMs: number, fetchImpl: Fetch) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -197,10 +192,8 @@ export async function post(model: string, key: string, body: object, timeoutMs: 
   }
 }
 
-/** Limit, awaria sieci/serwera albo inny błąd HTTP → warto spróbować następnego modelu. */
 export const shouldTryNextModel = (e: GeminiError) => e.code === 'limit' || e.code === 'network' || e.code === 'other';
 
-/** Przy limicie (429) lub awarii (5xx) próbuje następnego modelu; zły klucz przerywa od razu. */
 export async function generate(
   key: string,
   parts: object[],

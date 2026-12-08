@@ -3,7 +3,6 @@ export interface NewsItem {
   title: string;
   link: string;
   source: string;
-  /** Czas publikacji (ms) albo null, gdy nie da się odczytać. */
   publishedAt: number | null;
 }
 
@@ -30,7 +29,6 @@ const MONTHS: Record<string, number> = {
   jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11,
 };
 
-/** Data w formacie RSS (RFC 822), np. „Thu, 05 Nov 2026 20:13:00 GMT” lub „+0100”. */
 export function parseRssDate(s: string): number | null {
   const m = /(\d{1,2})\s+([A-Za-z]{3})\s+(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(GMT|UTC|Z|[+-]\d{4})?/.exec(s);
   if (!m) return null;
@@ -45,7 +43,6 @@ export function parseRssDate(s: string): number | null {
   return ts;
 }
 
-/** Prosty parser RSS 2.0 (bez zależności) — wystarcza dla Google News i typowych kanałów redakcji. */
 export function parseRss(xml: string): NewsItem[] {
   const items: NewsItem[] = [];
   const re = /<item[\s>][\s\S]*?<\/item>/gi;
@@ -56,7 +53,6 @@ export function parseRss(xml: string): NewsItem[] {
     const link = tag(block, 'link');
     const guid = tag(block, 'guid');
     let source = tag(block, 'source');
-    // Google News: tytuł kończy się „ - Źródło”.
     if (source && title.endsWith(` - ${source}`)) title = title.slice(0, -(source.length + 3));
     else if (!source) {
       const dash = title.lastIndexOf(' - ');
@@ -77,7 +73,6 @@ export function parseRss(xml: string): NewsItem[] {
   return items;
 }
 
-/** „5 min temu”, „3 h temu”, „wczoraj”, „4 dni temu”. */
 export function timeAgo(ts: number | null, now = Date.now()) {
   if (!ts) return '';
   const min = Math.max(0, Math.round((now - ts) / 60000));

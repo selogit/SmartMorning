@@ -3,19 +3,15 @@ import { View, Text, StyleSheet, TouchableOpacity, Linking, ActivityIndicator } 
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { INK, YELLOW, WHITE, LINE } from '../theme';
 
-/** QR i najpopularniejsze kody kreskowe — można użyć np. kodu z opakowania pasty do zębów. */
 export const CODE_TYPES = ['qr', 'ean13', 'ean8', 'upc_a', 'upc_e', 'code128', 'code39', 'datamatrix'] as const;
 
 interface Props {
   onScanned: (data: string) => void;
   hint?: string;
-  /** Brak zgody na aparat. */
   onPermissionDenied?: () => void;
-  /** false = aparat działa, ale nie zgłasza kodów (np. po udanym skanie). */
   active?: boolean;
 }
 
-/** Podgląd aparatu z celownikiem; każdy kod zgłasza raz. */
 export default function QrScanner({ onScanned, hint, onPermissionDenied, active = true }: Props) {
   const [permission, requestPermission] = useCameraPermissions();
   const last = useRef<{ data: string; at: number } | null>(null);

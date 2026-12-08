@@ -123,7 +123,6 @@ export default function ApiKeysSection({ ids = KEY_IDS }: { ids?: ApiKeyId[] }) 
   );
 }
 
-/** Okienko zamiast przejścia do Ustawień, bo moduł bywa pokazany w oknie opcji kafelka. */
 export function KeysLink({ ids, tone = 'light' }: { ids: ApiKeyId[]; tone?: 'light' | 'dark' }) {
   const { keys } = useApiKeys();
   const [open, setOpen] = useState(false);

@@ -11,7 +11,6 @@ const OPTIONS: WheelOption<number>[] = MINUTES.map(m => ({ value: m, label: `${m
 const DEFAULT_MIN = 10;
 
 export interface TimerValue {
-  /** Brak = minutnik wyłączony. */
   minutes?: number;
   autoNext: boolean;
 }
@@ -21,7 +20,6 @@ interface Props {
   onChange: (value: TimerValue) => void;
 }
 
-/** Opcjonalny minutnik kroku planu — wspólny dla wszystkich kafelków. */
 export default function TimerSettings({ value, onChange }: Props) {
   const on = value.minutes !== undefined;
   return (

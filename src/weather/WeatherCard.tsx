@@ -6,13 +6,11 @@ import { codeInfo } from './codes';
 import { adviceFor, morningWindow, round } from './advice';
 
 interface Props {
-  /** light = strona główna (jasne tło), dark = plan dnia / ekran pobudki. */
   tone?: 'light' | 'dark';
   onPress?: () => void;
   showHours?: boolean;
 }
 
-/** Zwięzłe podsumowanie pogody do osadzenia na innych ekranach. */
 export default function WeatherCard({ tone = 'light', onPress, showHours = false }: Props) {
   const { place, forecast, loading, error } = useWeather();
   const dark = tone === 'dark';

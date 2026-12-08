@@ -78,7 +78,6 @@ export function KitchenProvider({ children }: { children: React.ReactNode }) {
     const minutes = maxMinutes ?? prefs.maxMinutes;
     const key = inputKey(fridge, prefs, minutes);
     const prev = resultRef.current;
-    // Ten sam dzień i te same dane — bez nowego zapytania do Gemini.
     if (!more && cacheValid(prev, key) && (prev!.source === 'ai' || !keyRef.current)) return;
     inFlight.current = true;
     setLoading(true);

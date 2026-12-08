@@ -2,7 +2,6 @@ import { Forecast, WeatherPlace } from './types';
 
 const TIMEOUT_MS = 10000;
 
-/** Z kluczem API Open-Meteo wymaga hosta z prefiksem „customer-”. */
 const host = (base: string, apiKey?: string) => (apiKey ? `https://customer-${base}` : `https://${base}`);
 const keyParam = (apiKey?: string) => (apiKey ? `&apikey=${encodeURIComponent(apiKey)}` : '');
 

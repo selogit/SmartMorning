@@ -10,7 +10,6 @@ export const MAX_KEYWORDS = 5;
 
 export interface NewsSettings {
   digestTopics: TopicId[];
-  /** Własne hasła (wyniki z ostatnich 2 dni). */
   keywords: string[];
 }
 
@@ -26,7 +25,6 @@ interface NewsContextValue {
   loading: Partial<Record<FeedKey, boolean>>;
   errors: Partial<Record<FeedKey, string>>;
   refresh: (key: FeedKey, force?: boolean) => Promise<void>;
-  /** Przegląd „Dla mnie”: wybrane tematy + hasła, bez duplikatów. */
   digest: NewsItem[];
   digestKeys: FeedKey[];
   refreshDigest: (force?: boolean) => Promise<void>;
@@ -60,7 +58,6 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
   const inFlight = useRef(new Set<FeedKey>());
 
   const persist = (s: NewsSettings, f: Partial<Record<FeedKey, Feed>>) => {
-    // W pamięci trzymamy tylko kanały, które są w przeglądzie (reszta pobierze się na żądanie).
     const keep = new Set(digestKeysOf(s));
     const cached = Object.fromEntries(Object.entries(f).filter(([k]) => keep.has(k as FeedKey)));
     AsyncStorage.setItem(KEY, JSON.stringify({ settings: s, feeds: cached })).catch(e =>

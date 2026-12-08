@@ -1,4 +1,3 @@
-/** Test funkcjonalny S1: poranek w dzień roboczy (sen → alarm → plan → checklista). */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { nextAlarmDate, daysLabel, WORK_DAYS } from '../../src/alarm/time';
 import { savePlans, loadPlans, planForDate, makeTile } from '../../src/routine/storage';
@@ -12,10 +11,9 @@ import { Routine } from '../../src/routine/types';
 const storage = AsyncStorage as any;
 beforeEach(() => storage.__reset());
 
-const mondayEvening = new Date(2026, 10, 9, 21, 30); // poniedziałek 21:30
+const mondayEvening = new Date(2026, 10, 9, 21, 30);
 const alarm: Alarm = { id: 'praca', time: '06:30', enabled: true, label: 'Praca', days: WORK_DAYS };
 
-/** Dane testowe: deszczowa prognoza na wtorkowy poranek. */
 const rainyMorning: Forecast = {
   timezone: 'Europe/Warsaw',
   current: { time: '2026-11-10T06:00', temp: 4, feels: 1, code: 61, wind: 20, isDay: false, precipitation: 0.5 },
@@ -30,11 +28,9 @@ const rainyMorning: Forecast = {
 
 describe('S1. Poranek w dzień roboczy', () => {
   it('krok 1: wieczorem aplikacja wylicza porę snu i przypomnienie', () => {
-    // GIVEN: poniedziałek 21:30, alarm 06:30 Pn–Pt, sen 8 h, przypomnienie 30 min
     const night = currentNight([alarm], DEFAULT_BEDTIME, mondayEvening)!;
-    // THEN: pobudka jutro 06:30, spać o 22:30, przypomnienie 22:00
     expect(hm(night.wake)).toBe('06:30');
-    expect(night.wake.getDay()).toBe(2); // wtorek
+    expect(night.wake.getDay()).toBe(2);
     expect(hm(night.bedtime)).toBe('22:30');
     expect(hm(night.remindAt)).toBe('22:00');
   });
@@ -48,7 +44,6 @@ describe('S1. Poranek w dzień roboczy', () => {
   });
 
   it('krok 3: po pobudce ładuje się właściwy plan, a kroki mają godziny', async () => {
-    // GIVEN: zapisane dwa plany — roboczy i weekendowy
     const workPlan: Routine = {
       id: 'plan-praca',
       name: 'Dzień roboczy',
@@ -70,31 +65,24 @@ describe('S1. Poranek w dzień roboczy', () => {
     };
     await savePlans([workPlan, weekendPlan]);
 
-    // WHEN: wtorek rano — aplikacja wczytuje plany i wybiera plan dnia
     const tuesday = new Date(2026, 10, 10, 6, 30);
     const plans = await loadPlans();
     const plan = planForDate(plans, tuesday)!;
 
-    // THEN: wybrany plan roboczy, kroki mają wyliczone godziny
     expect(plan.name).toBe('Dzień roboczy');
     expect(scheduleTimes(plan.tiles)).toEqual(['06:30', '06:35', '06:40', '06:45']);
   });
 
   it('krok 4: checklista na nowy dzień jest czysta i podpowiada parasol', () => {
-    // GIVEN: wczoraj odhaczono „Klucze"
     const yesterday = { date: '2026-11-09', checked: { chk: ['Klucze'] } };
 
-    // WHEN: nowy dzień
     const today = stateForDay(yesterday, '2026-11-10');
 
-    // THEN: odhaczenia wyzerowane
     expect(isChecked(today, 'chk', 'Klucze')).toBe(false);
 
-    // AND: prognoza z 55% deszczu podpowiada parasol (nie ma go na liście domyślnej)
     const hints = weatherItems(rainyMorning, DEFAULT_CHECKLIST);
     expect(hints).toEqual(['☂ Parasol (55% szans na opady)']);
 
-    // WHEN: użytkownik odhacza elementy
     let s = toggleItem(today, 'chk', 'Klucze');
     s = toggleItem(s, 'chk', 'Portfel');
     expect(isChecked(s, 'chk', 'Klucze')).toBe(true);
@@ -112,7 +100,6 @@ describe('S1. Poranek w dzień roboczy', () => {
     expect(plan.name).toBe('Weekend');
     expect(plan.tiles[0].time).toBe('09:00');
 
-    // Alarm Pn–Pt w sobotę nie dzwoni — najbliższy termin to poniedziałek
     const fridayNight = new Date(2026, 10, 13, 23, 0);
     expect(nextAlarmDate('06:30', WORK_DAYS, fridayNight).getDay()).toBe(1);
   });

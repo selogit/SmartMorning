@@ -10,7 +10,6 @@ interface Props {
   onMore?: () => void;
 }
 
-/** Najnowsze nagłówki z przeglądu „Dla mnie” — strona główna i krok planu. */
 export default function NewsCard({ count = 3, tone = 'light', onMore }: Props) {
   const { digest, digestKeys, loading, errors } = useNews();
   const dark = tone === 'dark';

@@ -43,7 +43,6 @@ export interface RecipeQuery {
   fetchImpl?: typeof fetch;
 }
 
-/** Gemini, a przy braku klucza lub błędzie wbudowana lista; nie rzuca wyjątków. */
 export async function getRecipes(q: RecipeQuery): Promise<{ recipes: Recipe[]; source: RecipeSource; notice?: string }> {
   const local = (notice?: string) => {
     const recipes = matchLocal(q.fridge, { maxMinutes: q.maxMinutes, count: q.prefs.count, diet: q.prefs.diet, exclude: q.exclude });

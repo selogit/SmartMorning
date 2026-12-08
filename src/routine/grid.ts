@@ -2,7 +2,6 @@ import { TileSize } from './types';
 
 export const GRID_COLS = 4;
 
-/** Rozmiar w komórkach siatki [szerokość, wysokość]. */
 export const SPAN: Record<TileSize, [number, number]> = {
   small: [1, 1],
   medium: [2, 2],
@@ -18,13 +17,8 @@ export interface Cell {
   h: number;
 }
 
-/**
- * Układa kafelki w kolejności na siatce `cols` kolumn (jak ekran Start w Windows 8):
- * każdy trafia w pierwsze wolne miejsce, w którym się mieści, a dziury po bokach
- * wypełniają poszerzone sąsiednie kafelki — plansza jest zawsze pełna.
- */
 export function layoutGrid(sizes: TileSize[], cols = GRID_COLS): { cells: Cell[]; rows: number } {
-  const grid: number[][] = []; // grid[row][col] = indeks kafelka albo -1
+  const grid: number[][] = [];
   const ensure = (rows: number) => {
     while (grid.length < rows) grid.push(Array(cols).fill(-1));
   };
@@ -51,7 +45,6 @@ export function layoutGrid(sizes: TileSize[], cols = GRID_COLS): { cells: Cell[]
     }
   });
 
-  // Wypełnianie dziur: najpierw poszerz kafelek z lewej/prawej, potem wydłuż ten nad dziurą.
   const rows = grid.length;
   const columnFree = (x: number, r0: number, r1: number) => {
     for (let y = r0; y < r1; y++) if (grid[y][x] !== -1) return false;
@@ -89,7 +82,6 @@ export function layoutGrid(sizes: TileSize[], cols = GRID_COLS): { cells: Cell[]
   return { cells, rows };
 }
 
-/** Indeks kafelka pod punktem (w komórkach siatki), albo -1. */
 export function cellAt(cells: Cell[], col: number, row: number): number {
   return cells.findIndex(c => col >= c.col && col < c.col + c.w && row >= c.row && row < c.row + c.h);
 }
