@@ -138,7 +138,8 @@ export function parseFridgeItems(text: string): string[] {
   return normalizeItems(list);
 }
 
-export function extractText(body: any): string {
+/** Zwraca pierwszego kandydata albo rzuca 'blocked', gdy zadziałał filtr treści. */
+export function firstCandidate(body: any): any {
   if (body?.promptFeedback?.blockReason) {
     throw new GeminiError('Gemini odrzucił zapytanie (filtr treści)', 'blocked');
   }
@@ -146,6 +147,11 @@ export function extractText(body: any): string {
   if (cand?.finishReason === 'SAFETY' || cand?.finishReason === 'PROHIBITED_CONTENT') {
     throw new GeminiError('Gemini odrzucił odpowiedź (filtr treści)', 'blocked');
   }
+  return cand;
+}
+
+export function extractText(body: any): string {
+  const cand = firstCandidate(body);
   const parts: any[] = Array.isArray(cand?.content?.parts) ? cand.content.parts : [];
   const text = parts
     .filter(p => typeof p?.text === 'string' && !p.thought)
@@ -166,9 +172,10 @@ export function errorFor(status: number, body: any): GeminiError {
   return new GeminiError(`Gemini odpowiedział błędem (HTTP ${status})`, 'other');
 }
 
-type Fetch = typeof fetch;
+export type Fetch = typeof fetch;
 
-async function post(model: string, key: string, body: object, timeoutMs: number, fetchImpl: Fetch) {
+/** Jedno wywołanie generateContent: klucz w nagłówku, limit czasu, błędy HTTP → GeminiError. */
+export async function post(model: string, key: string, body: object, timeoutMs: number, fetchImpl: Fetch) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -190,6 +197,9 @@ async function post(model: string, key: string, body: object, timeoutMs: number,
   }
 }
 
+/** Limit, awaria sieci/serwera albo inny błąd HTTP → warto spróbować następnego modelu. */
+export const shouldTryNextModel = (e: GeminiError) => e.code === 'limit' || e.code === 'network' || e.code === 'other';
+
 /** Przy limicie (429) lub awarii (5xx) próbuje następnego modelu; zły klucz przerywa od razu. */
 export async function generate(
   key: string,
@@ -208,8 +218,7 @@ export async function generate(
       return extractText(await post(model, key, body, timeoutMs, fetchImpl));
     } catch (e: any) {
       last = e instanceof GeminiError ? e : new GeminiError(String(e?.message ?? e), 'other');
-      const retry = last.code === 'limit' || last.code === 'network' || last.code === 'other';
-      if (!retry) throw last;
+      if (!shouldTryNextModel(last)) throw last;
     }
   }
   throw last ?? new GeminiError('Gemini niedostępny', 'other');

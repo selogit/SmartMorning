@@ -103,6 +103,11 @@ export default function DashboardScreen() {
           <WeatherCard onPress={() => router.push('/weather')} />
         </View>
 
+        <TouchableOpacity style={styles.askCard} activeOpacity={0.8} onPress={() => router.push('/assistant')}>
+          <Text style={styles.askText}>Zapytaj asystenta o pogodę i plan</Text>
+          <Text style={styles.askArrow}>→</Text>
+        </TouchableOpacity>
+
 
         <TouchableOpacity style={styles.nextCard} activeOpacity={0.8} onPress={() => router.push('/alarm')}>
           <View style={styles.nextHeader}>
@@ -288,6 +293,18 @@ const styles = StyleSheet.create({
   date: { fontSize: 14, fontWeight: '600', color: MUTED, marginTop: 2 },
 
   weatherBox: { marginTop: 16, borderWidth: LINE, borderColor: INK, backgroundColor: WHITE, padding: 14 },
+  askCard: {
+    marginTop: 16,
+    borderWidth: LINE,
+    borderColor: INK,
+    backgroundColor: YELLOW,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  askText: { flex: 1, fontSize: 15, fontWeight: '800', color: INK },
+  askArrow: { fontSize: 18, fontWeight: '900', color: INK },
   nextCard: { marginTop: 16, borderWidth: LINE, borderColor: INK, backgroundColor: WHITE },
   nextHeader: {
     flexDirection: 'row',
