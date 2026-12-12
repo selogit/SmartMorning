@@ -2,7 +2,8 @@
 
 **Aplikacja na Androida do porannej rutyny: budzik, którego nie da się wyłączyć bez wstania z łóżka, a potem plan poranka prowadzony krok po kroku.**
 
-![Testy](https://img.shields.io/badge/testy-220%20zaliczonych-brightgreen)
+![Testy](https://img.shields.io/badge/testy-259%20zaliczonych-brightgreen)
+![CI](https://github.com/selogit/SmartMorning/actions/workflows/ci.yml/badge.svg)
 ![Expo SDK](https://img.shields.io/badge/Expo%20SDK-58-000020?logo=expo)
 ![React Native](https://img.shields.io/badge/React%20Native-0.88-61DAFB?logo=react)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript)
@@ -14,20 +15,27 @@
 | | |
 | --- | --- |
 | 🔔 **Natywny moduł w Kotlinie** | [`modules/alarm-channel`](modules/alarm-channel) to własny moduł Expo, napisany w [`AlarmChannelModule.kt`](modules/alarm-channel/android/src/main/java/expo/modules/alarmchannel/AlarmChannelModule.kt), który odtwarza alarm na kanale audio `USAGE_ALARM`. Dzięki temu dzwoni jak prawdziwy budzik, a nie jak powiadomienie, działa w trybie cichym i nie milknie, dopóki zadania pobudki nie zostaną wykonane. |
-| ✅ **220 testów automatycznych** | W [`__tests__/`](__tests__) są testy [jednostkowe](__tests__/unit), [integracyjne](__tests__/integration), [funkcjonalne](__tests__/functional) i [wydajnościowe](__tests__/performance). Uruchamia je `npm test`; całość trwa kilka sekund i nie wymaga emulatora. |
+| ✅ **259 testów automatycznych** | W [`__tests__/`](__tests__) są testy [jednostkowe](__tests__/unit), [integracyjne](__tests__/integration), [funkcjonalne](__tests__/functional) i [wydajnościowe](__tests__/performance). Uruchamia je `npm test`; całość trwa kilka sekund i nie wymaga emulatora. Przy każdym pushu i pull requeście [GitHub Actions](.github/workflows/ci.yml) uruchamia ESLint, sprawdzenie typów i wszystkie testy. |
 | 🧩 **Algorytm układu kafelków** | [`src/routine/grid.ts`](src/routine/grid.ts) układa kafelki 1×1, 2×2 i 4×2 na siatce 4 kolumn, jak ekran Start w Windows 8, i zawsze wypełnia luki. Test sprawdza 50 losowych układów pod kątem nakładania się. |
 | 🚆 **Dojazd po Warszawie na żywo** | [`src/transit/`](src/transit) bierze opóźnienia, odwołania i utrudnienia z Otwartych Danych Kolejowych PKP PLK. Autobusy i tramwaje nie mają oficjalnych danych o opóźnieniach, więc aplikacja szacuje je z pozycji GPS pojazdów ZTM. |
 | 🍳 **Kuchnia AI** | [`src/kitchen/`](src/kitchen) proponuje śniadanie z tego, co jest w lodówce: listę produktów wpisuje się ręcznie albo robi zdjęcie, a przepisy układa Google Gemini. Przy limicie aplikacja przechodzi na zapasowy model, a bez klucza i bez internetu korzysta z 16 wbudowanych przepisów. |
+| 🤖 **Asystent z function calling** | [`src/assistant/`](src/assistant) odpowiada na pytania typu „czy wziąć dziś parasol?”. Gemini dostaje opisy dwóch funkcji aplikacji, `get_weather` i `get_day_plan`, sam decyduje, którą wywołać, a aplikacja wykonuje ją w telefonie i odsyła wynik. Pętla ma limit 4 rund, a błędy funkcji wracają do modelu zamiast przerywać rozmowę. |
 | 🔒 **Bez backendu** | Wszystkie dane zostają w telefonie. Klucze API wpisuje użytkownik; są szyfrowane przez `expo-secure-store` w Android Keystore i nigdy nie trafiają do repozytorium. |
 
 ## Zrzuty ekranu
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/pulpit.png" width="200" alt="Pulpit"><br><sub>Pulpit: zegar, pogoda z poradą, alarm, notatki, wiadomości</sub></td>
+    <td align="center"><img src="docs/screenshots/pulpit.png" width="200" alt="Pulpit"><br><sub>Pulpit: zegar, pogoda z poradą, asystent, alarm, notatki</sub></td>
     <td align="center"><img src="docs/screenshots/plan-dnia.png" width="200" alt="Plan dnia"><br><sub>Plan dnia: plansza kafelków, numery = kolejność kroków</sub></td>
     <td align="center"><img src="docs/screenshots/edycja-ukladu.png" width="200" alt="Edycja układu"><br><sub>Edycja układu: przeciąganie, rozmiar, kolejność</sub></td>
     <td align="center"><img src="docs/screenshots/przebieg-planu-dojazd.png" width="200" alt="Przebieg planu: krok Dojazd"><br><sub>Przebieg planu: krok Dojazd z danymi na żywo</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/asystent.png" width="200" alt="Asystent"><br><sub>Asystent: Gemini sam sprawdził pogodę</sub></td>
+    <td align="center"><img src="docs/screenshots/pobudka.png" width="200" alt="Ekran pobudki"><br><sub>Ekran pobudki na zablokowanym telefonie</sub></td>
+    <td align="center"><img src="docs/screenshots/zadanie-matematyka.png" width="200" alt="Zadanie matematyczne"><br><sub>Zadanie przed wyłączeniem alarmu</sub></td>
+    <td align="center"><img src="docs/screenshots/kuchnia-krok.png" width="200" alt="Kuchnia AI w planie dnia"><br><sub>Kuchnia AI: śniadanie z tego, co jest w lodówce</sub></td>
   </tr>
 </table>
 
@@ -43,6 +51,7 @@
 - **Checklista „Przed wyjściem”**, która zeruje się codziennie i dopisuje rzeczy zależne od pogody.
 - **Przypomnienia o śnie** na podstawie pierwszego alarmu w każdym z najbliższych 7 dni.
 - **Kuchnia AI**: Gemini proponuje śniadanie z tego, co jest w lodówce, z uwzględnieniem diety, produktów do unikania i czasu przygotowania. Produkty można rozpoznać ze zdjęcia lodówki. Wynik jest zapamiętywany na cały dzień, żeby nie zużywać limitu, a w planie dnia krok od razu pokazuje propozycje.
+- **Asystent poranka**: pytanie o pogodę albo plan dnia, na które Gemini odpowiada na podstawie prawdziwych danych z aplikacji, pobranych przez function calling. Pod odpowiedzią widać, z których funkcji skorzystał.
 - **Klucze API w jednym miejscu**: Gemini, PKP PLK, ZTM i Open-Meteo w Ustawienia → Klucze API, z przyciskiem „Sprawdź” przy każdym kluczu.
 - **Kolor akcentu** zmieniany na żywo, bez restartu aplikacji.
 
@@ -55,8 +64,8 @@
 | Powiadomienia | `@notifee/react-native` do alarmów, minutników kroków i przypomnień o śnie |
 | Czujniki i kamera | `expo-sensors` do kroków i potrząsania, `expo-camera` do kodu QR i zdjęcia lodówki |
 | Przechowywanie | AsyncStorage z migracjami starszych formatów danych; klucze API w `expo-secure-store` |
-| AI | Google Gemini API w darmowym planie; odpowiedź musi pasować do schematu JSON i jest sprawdzana w aplikacji |
-| Testy | Jest 29, ts-jest |
+| AI | Google Gemini API w darmowym planie; w Kuchni odpowiedź musi pasować do schematu JSON, a asystent korzysta z function calling |
+| Testy i jakość | Jest 29, ts-jest, ESLint, GitHub Actions |
 | Dane | Open-Meteo, Google News RSS, Otwarte Dane Kolejowe PKP PLK, dane.um.warszawa.pl dla ZTM, Google Gemini |
 
 ## Struktura projektu
@@ -68,6 +77,7 @@ src/
   challenges/   # zadania pobudki (matematyka, fraza, potrząsanie, kroki, QR)
   routine/      # plany, siatka kafelków, minutniki, checklista
   kitchen/      # Kuchnia AI (Gemini, wbudowane przepisy, zdjęcie lodówki)
+  assistant/    # asystent poranka (function calling w Gemini)
   settings/     # ustawienia, klucze API (SecureStore)
   weather/ news/ notes/ music/ transit/ sleep/
 modules/alarm-channel/   # natywny moduł w Kotlinie (kanał audio alarmu)
@@ -93,14 +103,16 @@ Klucze API do Gemini, PKP PLK, ZTM i Open-Meteo są opcjonalne. Wpisuje się je 
 ## Testy
 
 ```bash
-npm test                  # wszystkie 220 testów
+npm test                  # wszystkie 259 testów
 npm run test:coverage     # raport pokrycia kodu
+npm run lint              # ESLint
+npm run typecheck         # sprawdzenie typów
 ```
 
 | Zestaw | Testy | Zakres |
 | --- | --- | --- |
-| Jednostkowe | 160 | planowanie alarmów, siatka kafelków, edytor Markdown, parser RSS, porady pogodowe, status pociągów i autobusów, pory snu, prompt i odpowiedzi Kuchni AI, wbudowane przepisy, migracja i maskowanie kluczy API |
-| Integracyjne | 36 | zapis i migracje formatów, Open-Meteo → porady → checklista, utrudnienia PKP PLK → status pociągu, Kuchnia AI i Gemini: zapasowe modele, limit, zdjęcie |
+| Jednostkowe | 182 | planowanie alarmów i kolejnych dzwonień, siatka kafelków, edytor Markdown, parser RSS, porady pogodowe, status pociągów i autobusów, pory snu, prompt i odpowiedzi Kuchni AI, wbudowane przepisy, migracja i maskowanie kluczy API, funkcje asystenta |
+| Integracyjne | 53 | zapis i migracje formatów, Open-Meteo → porady → checklista, utrudnienia PKP PLK → status pociągu, Kuchnia AI i Gemini: zapasowe modele, limit, zdjęcie, pętla function calling asystenta |
 | Funkcjonalne | 14 | trzy scenariusze użytkownika: poranek w dzień roboczy, notatka dnia, „czy zdążę na pociąg?” |
 | Wydajnościowe | 10 | pomiary względem czasu jednej klatki, 16 ms; wszystkie z dużym zapasem |
 
