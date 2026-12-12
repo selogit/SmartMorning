@@ -29,7 +29,8 @@
         "WAKE_LOCK",
         "ACTIVITY_RECOGNITION"
       ],
-      "package": "com.selogit.smartmorning"
+      "package": "com.selogit.smartmorning",
+      "versionCode": 1
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -54,6 +55,7 @@
       "./plugins/withLocalSdk",
       "./plugins/withNotifeeRepo",
       "./plugins/withReleaseNoMinify",
+      "./plugins/withReleaseSigning",
       "./plugins/withLockScreenAlarm"
     ],
     "scheme": "smartmorning"
