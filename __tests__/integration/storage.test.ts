@@ -128,10 +128,12 @@ describe('nieudany odczyt nie kasuje planów', () => {
   it('po błędzie odczytu plan domyślny nie zastępuje zapisanych planów', async () => {
     await savePlans([emptyRoutine('Mój plan', [1])]);
     const before = await storage.getItem('routines');
+    jest.resetModules();
+    jest.doMock('@react-native-async-storage/async-storage', () => ({ __esModule: true, default: storage }));
+    const fresh = require('../../src/routine/storage') as typeof import('../../src/routine/storage');
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     const read = jest.spyOn(storage, 'getItem').mockRejectedValue(new Error('dysk'));
-    const shown = await loadPlans();
-    await savePlans(shown);
+    await fresh.savePlans(await fresh.loadPlans());
     read.mockRestore();
     warn.mockRestore();
     expect(await storage.getItem('routines')).toBe(before);

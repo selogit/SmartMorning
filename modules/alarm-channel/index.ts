@@ -8,6 +8,7 @@ interface AlarmChannelNative {
   stopAlarmSound(): boolean;
   isAlarmSoundPlaying(): boolean;
   deleteChannel(id: string): boolean;
+  allowOverLockScreen?(on: boolean): Promise<boolean>;
 }
 
 const native = Platform.OS === 'android' ? requireOptionalNativeModule<AlarmChannelNative>('AlarmChannel') : null;
@@ -63,4 +64,8 @@ export function stopAlarmSound(): void {
   } catch {
     // nic — dźwięk i tak nie gra
   }
+}
+
+export function allowOverLockScreen(on: boolean): void {
+  native?.allowOverLockScreen?.(on).catch(e => console.warn('Nie udało się zmienić widoczności na ekranie blokady', e));
 }

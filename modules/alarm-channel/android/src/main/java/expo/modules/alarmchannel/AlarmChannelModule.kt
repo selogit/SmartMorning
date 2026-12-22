@@ -14,6 +14,7 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import android.provider.Settings
 import expo.modules.kotlin.exception.Exceptions
+import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
@@ -154,6 +155,17 @@ class AlarmChannelModule : Module() {
     Function("isAlarmSoundPlaying") {
       player != null
     }
+
+    AsyncFunction("allowOverLockScreen") { on: Boolean ->
+      val activity = appContext.currentActivity
+      if (activity == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.O_MR1) {
+        false
+      } else {
+        activity.setShowWhenLocked(on)
+        activity.setTurnScreenOn(on)
+        true
+      }
+    }.runOnQueue(Queues.MAIN)
 
     Function("deleteChannel") { id: String ->
       if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {

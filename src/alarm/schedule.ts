@@ -8,12 +8,21 @@ import notifee, {
 } from '@notifee/react-native';
 import { Alarm } from './types';
 import { nextAlarmDate } from './time';
-import { createAlarmChannel } from '../../modules/alarm-channel';
+import { createStore, isRecord } from '../shared/store';
+import { createAlarmChannel, createSilentChannel, deleteChannel, isAlarmChannelAvailable } from '../../modules/alarm-channel';
 
 export const STORAGE_KEY = 'alarms';
 export const ALARM_SOUND = 'wake_alarm';
 export const ALARM_CHANNEL = 'wake_alarm_v3';
 export const LEGACY_CHANNEL = 'wake_alarm_v2';
+const RINGING_CHANNEL = 'wake_alarm_ringing';
+const CHANNEL_FLAG_KEY = 'alarmChannel';
+const DELIVERY_GRACE_MS = 10 * 60000;
+
+const isAlarmList = (value: unknown) =>
+  Array.isArray(value) && value.every(a => isRecord(a) && typeof a.id === 'string' && typeof a.time === 'string');
+
+export const alarmsStore = createStore<Alarm[]>(STORAGE_KEY, 'alarmy', isAlarmList);
 
 export const nextSlotId = (alarmId: string) => `${alarmId}-next`;
 export const snoozeId = (alarmId: string) => `${alarmId}-snooze`;
@@ -72,10 +81,7 @@ export const scheduleNotification = (
   notificationId = alarmId
 ) => scheduleAt(nextAlarmDate(time, days).getTime(), label, alarmId, notificationId);
 
-export async function loadStoredAlarms(): Promise<Alarm[]> {
-  const stored = await AsyncStorage.getItem(STORAGE_KEY);
-  return stored ? (JSON.parse(stored) as Alarm[]) : [];
-}
+export const loadStoredAlarms = async (): Promise<Alarm[]> => (await alarmsStore.load()) ?? [];
 
 export const isRepeating = (alarm: Alarm) => !alarm.days || alarm.days.length > 0;
 
@@ -99,4 +105,58 @@ export async function cancelAlarmNotifications(alarmId: string) {
 
 export async function cancelDisplayedAlarm(alarmId: string) {
   for (const id of allNotificationIds(alarmId)) await notifee.cancelDisplayedNotification(id);
+}
+
+export async function displayedAlarmIds(): Promise<string[]> {
+  const displayed = await notifee.getDisplayedNotifications();
+  const ids = displayed.map(n => n.notification.data?.alarmId).filter((id): id is string => typeof id === 'string');
+  return [...new Set(ids)];
+}
+
+export async function syncSchedule(alarms: Alarm[], now: Date = new Date()) {
+  const pending = new Map<string, number>();
+  for (const { notification, trigger } of await notifee.getTriggerNotifications()) {
+    if (notification.id && 'timestamp' in trigger) pending.set(notification.id, trigger.timestamp);
+  }
+  for (const alarm of alarms) {
+    if (!alarm.enabled) continue;
+    if (!isRepeating(alarm) && pending.has(snoozeId(alarm.id))) continue;
+    const slots = ringIds(alarm.id).filter(id => pending.has(id));
+    const times = slots.map(id => pending.get(id)!);
+    if (times.some(t => t <= now.getTime() && now.getTime() - t < DELIVERY_GRACE_MS)) continue;
+    const expected = nextAlarmDate(alarm.time, alarm.days, now).getTime();
+    if (times.length === 1 && times[0] === expected) continue;
+    await scheduleAt(expected, alarm.label, alarm.id);
+    if (pending.has(nextSlotId(alarm.id))) await notifee.cancelTriggerNotification(nextSlotId(alarm.id));
+  }
+}
+
+export async function migrateChannel(alarms: Alarm[]) {
+  if (!isAlarmChannelAvailable) return;
+  if ((await AsyncStorage.getItem(CHANNEL_FLAG_KEY)) === ALARM_CHANNEL) return;
+  if ((await displayedAlarmIds()).length > 0) return;
+  for (const alarm of alarms.filter(a => a.enabled)) {
+    await scheduleNotification(alarm.time, alarm.label, alarm.id, alarm.days);
+    await notifee.cancelTriggerNotification(nextSlotId(alarm.id));
+  }
+  deleteChannel(LEGACY_CHANNEL);
+  await AsyncStorage.setItem(CHANNEL_FLAG_KEY, ALARM_CHANNEL);
+}
+
+export async function showRingingNotification(alarm: Alarm) {
+  if (!createSilentChannel(RINGING_CHANNEL, 'Budzik — trwający alarm')) return;
+  await cancelDisplayedAlarm(alarm.id);
+  await notifee.displayNotification({
+    id: alarm.id,
+    title: alarm.label || 'Pobudka!',
+    body: 'Alarm dzwoni — wykonaj zadania w aplikacji, aby go wyłączyć',
+    data: { alarmId: alarm.id },
+    android: {
+      channelId: RINGING_CHANNEL,
+      category: AndroidCategory.ALARM,
+      ongoing: true,
+      autoCancel: false,
+      pressAction: { id: 'default' },
+    },
+  });
 }

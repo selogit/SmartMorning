@@ -26,6 +26,7 @@ export function createStore<T>(
   { cacheOnly = false }: { cacheOnly?: boolean } = {}
 ) {
   let blocked = false;
+  let everLoaded = false;
   const report = (kind: StoreProblem['kind']) => {
     if (!cacheOnly) listeners.forEach(l => l({ label, kind }));
   };
@@ -49,9 +50,10 @@ export function createStore<T>(
         report('corrupted');
       }
       blocked = false;
+      everLoaded = true;
       return parsed ? parsed.value : null;
     } catch (e) {
-      blocked = true;
+      blocked = !everLoaded;
       console.warn(`Nie udało się wczytać danych (${label})`, e);
       report('unavailable');
       throw e;

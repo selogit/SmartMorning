@@ -1,38 +1,15 @@
-import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Alert, AppState, Modal } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import notifee, { EventType, AndroidCategory } from '@notifee/react-native';
-import { Alarm, AlarmDraft } from './types';
-import WakeScreen from './WakeScreen';
+import notifee, { EventType } from '@notifee/react-native';
 import { router } from 'expo-router';
-import { loadPlans, planForDate } from '../routine/storage';
+import { allowOverLockScreen, startAlarmSound, stopAlarmSound } from '../../modules/alarm-channel';
 import { orderedChain } from '../routine/chain';
 import { useRoutine } from '../routine/RoutineProvider';
-import {
-  createSilentChannel,
-  deleteChannel,
-  isAlarmChannelAvailable,
-  startAlarmSound,
-  stopAlarmSound,
-} from '../../modules/alarm-channel';
-import {
-  ALARM_CHANNEL,
-  ALARM_SOUND,
-  LEGACY_CHANNEL,
-  STORAGE_KEY,
-  cancelAlarmNotifications,
-  cancelDisplayedAlarm,
-  hasPendingRing,
-  isRepeating,
-  rescheduleAfterRing,
-  scheduleAt as scheduleAtRaw,
-  snoozeId,
-} from './schedule';
-import { nextAlarmDate } from './time';
-
-const CHANNEL_FLAG_KEY = 'alarmChannel';
-const RINGING_CHANNEL = 'wake_alarm_ringing';
-export const SNOOZE_MINUTES = 5;
+import { planForDate } from '../routine/storage';
+import { SNOOZE_MINUTES, createAlarmEngine } from './engine';
+import { ALARM_SOUND, migrateChannel } from './schedule';
+import { Alarm, AlarmDraft } from './types';
+import WakeScreen from './WakeScreen';
 
 interface AlarmContextValue {
   alarms: Alarm[];
@@ -51,8 +28,8 @@ export function useAlarms() {
   return ctx;
 }
 
-function reportScheduleError(error: any) {
-  if (error?.message && error.message.includes('exact_alarm_not_permitted')) {
+function reportScheduleError(error: unknown) {
+  if (error instanceof Error && error.message.includes('exact_alarm_not_permitted')) {
     Alert.alert(
       'Wymagane uprawnienia',
       'Aby budzik wybudzał ekran punktualnie, musisz zezwolić aplikacji na "Ustawianie dokładnych alarmów" w ustawieniach systemu.',
@@ -66,128 +43,66 @@ function reportScheduleError(error: any) {
   }
 }
 
-async function scheduleAt(timestamp: number, label: string, alarmId: string, notificationId = alarmId) {
-  try {
-    await scheduleAtRaw(timestamp, label, alarmId, notificationId);
-  } catch (error) {
-    reportScheduleError(error);
-  }
-}
-
-const scheduleNotification = (time: string, label: string, alarmId: string, days?: number[]) =>
-  scheduleAt(nextAlarmDate(time, days).getTime(), label, alarmId);
-
 export function AlarmProvider({ children }: { children: React.ReactNode }) {
-  const [alarms, setAlarms] = useState<Alarm[]>([]);
-  const [activeAlarm, setActiveAlarm] = useState<Alarm | null>(null);
-  const [loaded, setLoaded] = useState(false);
-  const alarmsRef = useRef<Alarm[]>([]);
-  const { updateAllPlans, loaded: routineLoaded } = useRoutine();
+  const { plans, updateAllPlans, loaded: routineLoaded } = useRoutine();
+  const plansRef = useRef(plans);
+  useEffect(() => {
+    plansRef.current = plans;
+  }, [plans]);
 
-  const triggerAlarmScreen = (alarmId: string) => {
-    const triggered = alarmsRef.current.find(a => a.id === alarmId);
-    setActiveAlarm(prev =>
-      prev?.id === alarmId
-        ? prev
-        : triggered ?? { id: alarmId, time: '??:??', enabled: true, label: 'Pobudka!' }
-    );
-  };
-
-  const checkActiveAlarms = async () => {
-    const displayed = await notifee.getDisplayedNotifications();
-    const alarmNotif = displayed.find(n => n.notification.data?.alarmId);
-    if (alarmNotif?.notification.data?.alarmId) {
-      triggerAlarmScreen(alarmNotif.notification.data.alarmId as string);
-    }
-  };
-
-  const checkIfOpenedByAlarm = async () => {
-    const initial = await notifee.getInitialNotification();
-    if (initial?.notification?.data?.alarmId) {
-      triggerAlarmScreen(initial.notification.data.alarmId as string);
-    }
-  };
-
-  const loadAlarms = async () => {
-    try {
-      const stored = await AsyncStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const parsed: Alarm[] = JSON.parse(stored);
-        alarmsRef.current = parsed;
-        setAlarms(parsed);
-      }
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoaded(true);
-    }
-  };
-
-  const migrateChannel = async () => {
-    if (!isAlarmChannelAvailable) return;
-    if ((await AsyncStorage.getItem(CHANNEL_FLAG_KEY)) === ALARM_CHANNEL) return;
-    const displayed = await notifee.getDisplayedNotifications();
-    if (displayed.some(n => n.notification.data?.alarmId)) return;
-    for (const a of alarmsRef.current.filter(x => x.enabled)) {
-      await scheduleNotification(a.time, a.label, a.id, a.days);
-    }
-    deleteChannel(LEGACY_CHANNEL);
-    await AsyncStorage.setItem(CHANNEL_FLAG_KEY, ALARM_CHANNEL);
-  };
-
-  const ensureScheduled = async () => {
-    const displayed = new Set(
-      (await notifee.getDisplayedNotifications()).map(n => n.notification.data?.alarmId).filter(Boolean)
-    );
-    for (const a of alarmsRef.current) {
-      if (a.enabled && !displayed.has(a.id) && !(await hasPendingRing(a.id))) {
-        await scheduleNotification(a.time, a.label, a.id, a.days);
-      }
-    }
-  };
-
-  const saveAlarms = async (next: Alarm[]) => {
-    alarmsRef.current = next;
-    setAlarms(next);
-    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-  };
+  const [engine] = useState(() =>
+    createAlarmEngine({
+      startSound: () => startAlarmSound(ALARM_SOUND),
+      stopSound: stopAlarmSound,
+      showOverLockScreen: allowOverLockScreen,
+      onScheduleError: reportScheduleError,
+      onFinished: alarmIds => {
+        const all = plansRef.current;
+        const plan = all.find(p => alarmIds.includes(orderedChain(p)[0]?.alarmId ?? '')) ?? planForDate(all);
+        const chain = plan ? orderedChain(plan) : [];
+        if (plan?.startAfterAlarm && chain[0]?.kind === 'alarm' && chain.length > 1) {
+          router.push(`/plan-run?afterAlarm=1&plan=${plan.id}`);
+        }
+      },
+    })
+  );
+  const { alarms, ringing, loaded } = useSyncExternalStore(engine.subscribe, engine.getState);
 
   useEffect(() => {
     (async () => {
       try {
+        await engine.load();
+        const initial = await notifee.getInitialNotification();
+        const alarmId = initial?.notification.data?.alarmId;
+        if (typeof alarmId === 'string') engine.ring(alarmId);
         await notifee.requestPermission();
-        await loadAlarms();
-        await checkIfOpenedByAlarm();
-        await checkActiveAlarms();
-        await migrateChannel();
-        await ensureScheduled();
+        if (engine.getState().loaded) await migrateChannel(engine.getState().alarms);
+        await engine.sync();
       } catch (e) {
-        console.error(e);
+        reportScheduleError(e);
       }
     })();
 
     const appStateSub = AppState.addEventListener('change', state => {
-      if (state === 'active') checkActiveAlarms().catch(console.error);
+      if (state !== 'active') return;
+      engine
+        .load()
+        .then(engine.sync)
+        .catch(e => console.warn('Nie udało się sprawdzić zaplanowanych alarmów', e));
     });
 
     const unsubscribe = notifee.onForegroundEvent(({ type, detail }) => {
-      if (type === EventType.DELIVERED || type === EventType.ACTION_PRESS) {
-        const alarmId = detail.notification?.data?.alarmId as string | undefined;
-        if (alarmId) {
-          triggerAlarmScreen(alarmId);
-          const deliveredId = detail.notification?.id;
-          if (type === EventType.DELIVERED && deliveredId) {
-            rescheduleAfterRing(alarmId, deliveredId).catch(reportScheduleError);
-          }
-        }
-      }
+      const alarmId = detail.notification?.data?.alarmId;
+      if (typeof alarmId !== 'string') return;
+      if (type === EventType.DELIVERED && detail.notification?.id) engine.delivered(alarmId, detail.notification.id);
+      else if (type === EventType.ACTION_PRESS) engine.ring(alarmId);
     });
 
     return () => {
       appStateSub.remove();
       unsubscribe();
     };
-  }, []);
+  }, [engine]);
 
   useEffect(() => {
     if (!loaded || !routineLoaded) return;
@@ -208,102 +123,30 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
     });
   }, [alarms, loaded, routineLoaded]);
 
-  const addAlarm = async ({ time, label, challenge, days }: AlarmDraft) => {
-    const id = Date.now().toString();
-    await scheduleNotification(time, label, id, days);
-    await saveAlarms([...alarmsRef.current, { id, time, label, challenge, days, enabled: true }]);
-    return id;
-  };
-
-  const updateAlarm = async (id: string, { time, label, challenge, days }: AlarmDraft) => {
-    await cancelAlarmNotifications(id);
-    await scheduleNotification(time, label, id, days);
-    await saveAlarms(
-      alarmsRef.current.map(a => (a.id === id ? { ...a, time, label, challenge, days, enabled: true } : a))
-    );
-  };
-
-  const deleteAlarm = async (id: string) => {
-    await cancelAlarmNotifications(id);
-    await saveAlarms(alarmsRef.current.filter(a => a.id !== id));
-  };
-
-  const toggleAlarm = async (id: string) => {
-    const target = alarmsRef.current.find(a => a.id === id);
-    if (!target) return;
-    const enabled = !target.enabled;
-    if (enabled) await scheduleNotification(target.time, target.label, id, target.days);
-    else await cancelAlarmNotifications(id);
-    await saveAlarms(alarmsRef.current.map(a => (a.id === id ? { ...a, enabled } : a)));
-  };
-
-  useEffect(() => {
-    if (!activeAlarm) return;
-    const ringing = activeAlarm;
-    if (!startAlarmSound(ALARM_SOUND)) return;
-    if (!createSilentChannel(RINGING_CHANNEL, 'Budzik — trwający alarm')) return;
-    cancelDisplayedAlarm(ringing.id)
-      .catch(() => {})
-      .then(() => notifee.displayNotification({
-        id: ringing.id,
-        title: ringing.label || 'Pobudka!',
-        body: 'Alarm dzwoni — wykonaj zadania w aplikacji, aby go wyłączyć',
-        data: { alarmId: ringing.id },
-        android: {
-          channelId: RINGING_CHANNEL,
-          category: AndroidCategory.ALARM,
-          ongoing: true,
-          autoCancel: false,
-          pressAction: { id: 'default' },
-        },
-      }))
-      .catch(e => console.warn('Nie udało się wyciszyć powiadomienia alarmu', e));
-  }, [activeAlarm?.id]);
-
-  const turnOffAlarm = async () => {
-    if (!activeAlarm) return;
-    stopAlarmSound();
-    await cancelDisplayedAlarm(activeAlarm.id);
-    setActiveAlarm(null);
-    const alarm = alarmsRef.current.find(a => a.id === activeAlarm.id);
-    if (alarm?.enabled) {
-      if (!isRepeating(alarm)) {
-        await saveAlarms(alarmsRef.current.map(a => (a.id === alarm.id ? { ...a, enabled: false } : a)));
-      } else if (!(await hasPendingRing(alarm.id))) {
-        await scheduleNotification(alarm.time, alarm.label, alarm.id, alarm.days);
-      }
-    }
-    try {
-      const plans = await loadPlans();
-      const plan = plans.find(p => orderedChain(p)[0]?.alarmId === activeAlarm.id) ?? planForDate(plans);
-      const chain = plan ? orderedChain(plan) : [];
-      if (plan && plan.startAfterAlarm && chain[0]?.kind === 'alarm' && chain.length > 1) {
-        router.push(`/plan-run?afterAlarm=1&plan=${plan.id}`);
-      }
-    } catch (e) {
-      console.warn('Nie udało się uruchomić planu dnia', e);
-    }
-  };
-
-  const snoozeAlarm = async () => {
-    if (!activeAlarm) return;
-    const { id, label } = activeAlarm;
-    stopAlarmSound();
-    setActiveAlarm(null);
-    await cancelDisplayedAlarm(id);
-    await scheduleAt(Date.now() + SNOOZE_MINUTES * 60000, label, id, snoozeId(id));
-  };
+  const value = useMemo(
+    () => ({
+      alarms,
+      loaded,
+      addAlarm: engine.add,
+      updateAlarm: engine.update,
+      deleteAlarm: engine.remove,
+      toggleAlarm: engine.toggle,
+    }),
+    [alarms, loaded, engine]
+  );
+  const active = ringing[0];
 
   return (
-    <AlarmContext.Provider value={{ alarms, loaded, addAlarm, updateAlarm, deleteAlarm, toggleAlarm }}>
+    <AlarmContext.Provider value={value}>
       {children}
-      <Modal visible={activeAlarm !== null} animationType="fade" onRequestClose={() => {}}>
-        {activeAlarm && (
+      <Modal visible={!!active} animationType="fade" onRequestClose={() => {}}>
+        {active && (
           <WakeScreen
-            alarm={activeAlarm}
+            key={active.id}
+            alarm={active}
             snoozeMinutes={SNOOZE_MINUTES}
-            onSnooze={snoozeAlarm}
-            onStop={turnOffAlarm}
+            onSnooze={engine.snooze}
+            onStop={engine.turnOff}
           />
         )}
       </Modal>

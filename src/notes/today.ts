@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Note, todayKey } from './NotesProvider';
+import { Note, todayKey } from './notes';
 
 const MONTHS = [
   'stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca',

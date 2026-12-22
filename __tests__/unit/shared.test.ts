@@ -55,6 +55,15 @@ describe('zapis i odczyt danych', () => {
     expect(await store.save(['b'])).toBe(true);
   });
 
+  it('nieudany odczyt po wcześniejszym udanym nie wstrzymuje zapisu', async () => {
+    const store = createStore<string[]>('x', 'test', isList);
+    await store.load();
+    const read = jest.spyOn(storage, 'getItem').mockRejectedValue(new Error('dysk'));
+    await store.loadOrNull();
+    read.mockRestore();
+    expect(await store.save(['a'])).toBe(true);
+  });
+
   it('nieczytelne dane trafiają do kopii, zanim cokolwiek je nadpisze', async () => {
     await storage.setItem('x', '["ucięte');
     const store = createStore<string[]>('x', 'test', isList);
