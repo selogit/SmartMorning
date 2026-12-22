@@ -1,3 +1,4 @@
+import { request } from '../shared/http';
 import { NewsItem, parseRss } from './rss';
 
 export type TopicId =
@@ -39,21 +40,15 @@ export function feedUrl(key: FeedKey) {
   return `${BASE}/headlines/section/topic/${key}?${LOCALE}`;
 }
 
-export async function fetchFeed(key: FeedKey): Promise<NewsItem[]> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-  try {
-    const res = await fetch(feedUrl(key), { signal: controller.signal });
-    if (!res.ok) throw new Error(`Serwer wiadomości odpowiedział błędem (HTTP ${res.status})`);
-    const items = parseRss(await res.text());
-    return items.sort((a, b) => (b.publishedAt ?? 0) - (a.publishedAt ?? 0));
-  } catch (e: any) {
-    if (e?.name === 'AbortError') throw new Error('Serwer wiadomości nie odpowiada');
-    throw e;
-  } finally {
-    clearTimeout(timer);
-  }
-}
+export const fetchFeed = (key: FeedKey): Promise<NewsItem[]> =>
+  request(
+    feedUrl(key),
+    { timeoutMs: TIMEOUT_MS, onTimeout: () => new Error('Serwer wiadomości nie odpowiada') },
+    async res => {
+      if (!res.ok) throw new Error(`Serwer wiadomości odpowiedział błędem (HTTP ${res.status})`);
+      return parseRss(await res.text()).sort((a, b) => (b.publishedAt ?? 0) - (a.publishedAt ?? 0));
+    }
+  );
 
 export function mergeFeeds(feeds: NewsItem[][], limit = 30): NewsItem[] {
   const seen = new Set<string>();

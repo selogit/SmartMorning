@@ -1,5 +1,6 @@
 import { Alarm } from '../alarm/types';
-import { nextAlarmDate, pad, parseTime } from '../alarm/time';
+import { nextAlarmDate, parseTime } from '../alarm/time';
+import { dayKey, pad } from '../shared/dates';
 
 export interface BedtimeSettings {
   enabled: boolean;
@@ -15,8 +16,6 @@ export interface Night {
   bedtime: Date;
   remindAt: Date;
 }
-
-const dayKey = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
 export function upcomingWakeTimes(alarms: Alarm[], from: Date = new Date(), count = 7): { wake: Date; alarm: Alarm }[] {
   const out: { wake: Date; alarm: Alarm }[] = [];
@@ -67,4 +66,14 @@ export const sleepLabel = (minutes: number) => {
   return m === 0 ? `${h} h` : `${h} h ${m} min`;
 };
 
-export const nightId = (n: Night) => `bedtime-${dayKey(n.wake)}`;
+export const wakeDay = (n: Night) => dayKey(n.wake);
+
+export const nightId = (n: Night) => `bedtime-${wakeDay(n)}`;
+
+export const reminderText = (n: Night, s: BedtimeSettings) => ({
+  title: `Pora szykować się do snu — połóż się o ${hm(n.bedtime)}`,
+  body: `Pobudka o ${hm(n.wake)} (${n.alarm.label}). Tak prześpisz ${sleepLabel(s.sleepMinutes)}.`,
+});
+
+export const remindersSignature = (nights: Night[], s: BedtimeSettings) =>
+  JSON.stringify(nights.map(n => [nightId(n), n.remindAt.getTime(), reminderText(n, s)]));

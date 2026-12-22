@@ -1,9 +1,8 @@
+import { allowedByDiet, avoidRules } from './avoid';
+import { MILK_OR_YOGURT, N, Need, findItem, fold } from './ingredients';
 import { Recipe } from './types';
 
-interface Need {
-  label: string;
-  stems: string[];
-}
+export { findItem, fold };
 
 interface LocalRecipe {
   name: string;
@@ -14,33 +13,6 @@ interface LocalRecipe {
   tip?: string;
   notFor?: string[];
 }
-
-const N = {
-  eggs: { label: 'jajka', stems: ['jaj', 'jajk'] },
-  bread: { label: 'pieczywo', stems: ['chleb', 'bulk', 'pieczyw', 'tost', 'grahamk', 'bagiet', 'kajzer'] },
-  cheese: { label: 'ser', stems: ['ser', 'mozzarell', 'gouda', 'edam', 'feta', 'cheddar', 'parmezan'] },
-  milk: { label: 'mleko lub napój roślinny', stems: ['mlek', 'napoj', 'mleczk'] },
-  oats: { label: 'płatki owsiane', stems: ['owsian', 'platki'] },
-  cereal: { label: 'płatki lub musli', stems: ['platki', 'musli', 'granol', 'owsian'] },
-  yogurt: { label: 'jogurt', stems: ['jogurt', 'skyr', 'kefir'] },
-  fruit: {
-    label: 'owoce',
-    stems: ['owoc', 'banan', 'jablk', 'trusk', 'borowk', 'malin', 'jagod', 'gruszk', 'kiwi', 'mango', 'pomarancz', 'brzoskw'],
-  },
-  banana: { label: 'banan', stems: ['banan'] },
-  tomato: { label: 'pomidory', stems: ['pomidor', 'passat', 'koncentrat'] },
-  quark: { label: 'twaróg', stems: ['twarog', 'twarozek', 'serek wiejski', 'wiejski'] },
-  avocado: { label: 'awokado', stems: ['awokad', 'avocad'] },
-  sausage: { label: 'parówki', stems: ['parow', 'kielbas', 'kielbask'] },
-  ham: { label: 'wędlina', stems: ['szynk', 'wedlin', 'poledwic', 'salami', 'boczek'] },
-  chives: { label: 'szczypiorek', stems: ['szczypior', 'koperek', 'natk'] },
-  radish: { label: 'rzodkiewka', stems: ['rzodkiew'] },
-  veg: { label: 'warzywa', stems: ['pomidor', 'ogor', 'papryk', 'salat', 'rzodkiew', 'szpinak', 'rukol'] },
-  honey: { label: 'miód', stems: ['miod', 'syrop', 'dzem', 'konfitur'] },
-  butter: { label: 'masło', stems: ['masl', 'margaryn'] },
-  onion: { label: 'cebula', stems: ['cebul', 'szalotk'] },
-  peanut: { label: 'masło orzechowe', stems: ['maslo orzech', 'orzech', 'krem orzech'] },
-} satisfies Record<string, Need>;
 
 const NOT_VEGAN = ['wegańska'];
 const MEAT = ['wegetariańska', 'wegańska'];
@@ -87,7 +59,7 @@ export const LOCAL_RECIPES: LocalRecipe[] = [
     needs: [N.eggs],
     extras: [N.milk, N.veg, N.cheese, N.ham],
     steps: ['Roztrzep 2–3 jajka z łyżką mleka, solą i pieprzem.', 'Podsmaż pokrojone warzywa.', 'Wlej jajka i smaż pod przykryciem 3–4 min.', 'Złóż na pół, możesz dodać ser.'],
-    notFor: NOT_VEGAN,
+    notFor: DAIRY,
   },
   {
     name: 'Tosty francuskie',
@@ -125,9 +97,10 @@ export const LOCAL_RECIPES: LocalRecipe[] = [
   {
     name: 'Koktajl bananowy',
     minutes: 5,
-    needs: [N.banana, { label: 'mleko lub jogurt', stems: [...N.milk.stems, ...N.yogurt.stems] }],
+    needs: [N.banana, MILK_OR_YOGURT],
     extras: [N.oats, N.fruit, N.peanut, N.honey],
     steps: ['Wrzuć do blendera banana i szklankę mleka lub jogurtu.', 'Dodaj garść płatków lub innych owoców.', 'Zmiksuj na gładko.'],
+    notFor: DAIRY,
   },
   {
     name: 'Jajka na miękko',
@@ -156,9 +129,10 @@ export const LOCAL_RECIPES: LocalRecipe[] = [
   {
     name: 'Płatki z mlekiem',
     minutes: 2,
-    needs: [N.cereal, { label: 'mleko lub jogurt', stems: [...N.milk.stems, ...N.yogurt.stems] }],
+    needs: [N.cereal, MILK_OR_YOGURT],
     extras: [N.fruit],
     steps: ['Wsyp płatki do miski.', 'Zalej mlekiem albo jogurtem.', 'Dodaj owoce.'],
+    notFor: [...DAIRY, ...GLUTEN],
   },
   {
     name: 'Grzanki z serem',
@@ -178,26 +152,6 @@ export const LOCAL_RECIPES: LocalRecipe[] = [
   },
 ];
 
-const PL: Record<string, string> = { ą: 'a', ć: 'c', ę: 'e', ł: 'l', ń: 'n', ó: 'o', ś: 's', ź: 'z', ż: 'z' };
-
-export const fold = (s: string) =>
-  s
-    .toLowerCase()
-    .split('')
-    .map(c => PL[c] ?? c)
-    .join('');
-
-export function findItem(fridge: string[], need: Need): string | undefined {
-  for (const item of fridge) {
-    const f = fold(item).trim();
-    const words = f.split(/[\s,/-]+/).filter(Boolean);
-    for (const stem of need.stems) {
-      if (stem.includes(' ') ? f.includes(stem) : words.some(w => w.startsWith(stem))) return item;
-    }
-  }
-  return undefined;
-}
-
 interface Scored {
   recipe: Recipe;
   missing: number;
@@ -205,23 +159,26 @@ interface Scored {
   minutes: number;
 }
 
-export function matchLocal(fridge: string[], opts: { maxMinutes: number; count: number; diet?: string; exclude?: string[] }): Recipe[] {
+export function matchLocal(fridge: string[], opts: { maxMinutes: number; count: number; diet?: string; avoid?: string; exclude?: string[] }): Recipe[] {
+  const avoid = avoidRules(opts.avoid);
+  const available = allowedByDiet(fridge, opts.diet).filter(item => !avoid?.mentions(item));
   const exclude = new Set((opts.exclude ?? []).map(fold));
   const scored: Scored[] = [];
   for (const r of LOCAL_RECIPES) {
     if (opts.diet && r.notFor?.includes(opts.diet)) continue;
     if (exclude.has(fold(r.name))) continue;
+    if (avoid && (r.needs.some(avoid.blocks) || avoid.mentions([r.name, ...r.steps, r.tip ?? ''].join(' ')))) continue;
     const uses: string[] = [];
     const missing: string[] = [];
     for (const need of r.needs) {
-      const hit = findItem(fridge, need);
+      const hit = findItem(available, need);
       if (hit) uses.push(hit);
       else missing.push(need.label);
     }
     if (uses.length === 0 || missing.length > 1) continue;
     let extras = 0;
     for (const e of r.extras ?? []) {
-      const hit = findItem(fridge, e);
+      const hit = findItem(available, e);
       if (hit && !uses.includes(hit)) {
         uses.push(hit);
         extras++;

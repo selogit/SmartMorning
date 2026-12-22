@@ -179,3 +179,55 @@ describe('lodówka i pamięć na dziś', () => {
     expect(cacheValid(null, key, now)).toBe(false);
   });
 });
+
+describe('„Czego unikać” i diety w przepisach wbudowanych', () => {
+  const FULL = ['jajka', 'chleb', 'ser żółty', 'mleko', 'płatki owsiane', 'jogurt', 'banan', 'twaróg', 'awokado', 'parówki', 'szynka', 'pomidory', 'masło orzechowe', 'miód', 'cebula', 'masło'];
+  const names = (avoid?: string, diet?: string, fridge = FULL) =>
+    matchLocal(fridge, { maxMinutes: 30, count: 99, avoid, diet }).map(r => r.name);
+  const used = (avoid?: string, diet?: string, fridge = FULL) =>
+    matchLocal(fridge, { maxMinutes: 30, count: 99, avoid, diet }).flatMap(r => r.uses);
+
+  test.each(['orzechy', 'orzechów', 'orzeszki ziemne', 'bez orzechów', 'masło orzechowe'])('„%s” usuwa masło orzechowe', avoid => {
+    expect(names(avoid)).not.toContain('Kanapki z masłem orzechowym i bananem');
+    expect(used(avoid)).not.toContain('masło orzechowe');
+    expect(names(avoid).length).toBeGreaterThan(5);
+  });
+
+  test.each(['jajka', 'jajek', 'jaja'])('„%s” usuwa wszystkie przepisy z jajkami', avoid => {
+    const left = matchLocal(FULL, { maxMinutes: 30, count: 99, avoid });
+    expect(left.length).toBeGreaterThan(0);
+    expect(fold(JSON.stringify(left))).not.toMatch(/\bjaj/);
+  });
+
+  test('kilka pozycji po przecinku działa razem', () => {
+    const left = fold(JSON.stringify(matchLocal(FULL, { maxMinutes: 30, count: 99, avoid: 'Pomidory, ser i banany' })));
+    expect(left).not.toMatch(/\bpomidor|\bser\b|\bserem|\bbanan/);
+  });
+
+  test('grupy produktów: nabiał, gluten, mięso', () => {
+    expect(fold(JSON.stringify(matchLocal(FULL, { maxMinutes: 30, count: 99, avoid: 'nabiał' })))).not.toMatch(/\bmlek|\bjogurt|\bser\b|\btwarog|\bmasl\w+ (?!orzech)/);
+    expect(used('gluten')).not.toContain('chleb');
+    expect(used('mięso')).not.toContain('szynka');
+    expect(names('mięso')).not.toContain('Parówki z pieczywem');
+  });
+
+  test('składnik spoza przepisów niczego nie usuwa', () => {
+    expect(names('krewetki')).toEqual(names());
+    expect(names('  , ')).toEqual(names());
+  });
+
+  test.each(['wegańska', 'bez laktozy'])('dieta %s nie dostaje płatków z mlekiem ani koktajlu na mleku', diet => {
+    expect(names(undefined, diet)).not.toContain('Płatki z mlekiem');
+    expect(names(undefined, diet)).not.toContain('Koktajl bananowy');
+    expect(used(undefined, diet)).not.toContain('mleko');
+  });
+
+  test('dieta usuwa też niedozwolone dodatki', () => {
+    expect(used(undefined, 'wegańska')).not.toEqual(expect.arrayContaining(['jajka']));
+    expect(used(undefined, 'wegetariańska')).not.toContain('szynka');
+  });
+
+  test('napój roślinny pasuje do diety wegańskiej', () => {
+    expect(used(undefined, 'wegańska', ['płatki owsiane', 'mleko sojowe'])).toContain('mleko sojowe');
+  });
+});

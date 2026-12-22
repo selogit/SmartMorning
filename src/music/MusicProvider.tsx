@@ -1,5 +1,5 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { createStore, isRecord } from '../shared/store';
 import { ServiceId, detectService } from './services';
 
 export interface MusicItem {
@@ -22,7 +22,7 @@ interface MusicContextValue extends Stored {
   setDefault: (id: string) => void;
 }
 
-const KEY = 'music';
+const musicStore = createStore<Partial<Stored>>('music', 'muzyka', isRecord);
 const MusicContext = createContext<MusicContextValue | null>(null);
 
 export function useMusic() {
@@ -34,20 +34,21 @@ export function useMusic() {
 export function MusicProvider({ children }: { children: React.ReactNode }) {
   const [data, setData] = useState<Stored>({ service: 'spotify', items: [] });
 
+  const dataRef = useRef(data);
+
   useEffect(() => {
-    AsyncStorage.getItem(KEY)
-      .then(raw => {
-        if (raw) setData(d => ({ ...d, ...JSON.parse(raw) }));
-      })
-      .catch(e => console.warn('Nie udało się wczytać muzyki', e));
+    musicStore.loadOrNull().then(saved => {
+      if (!saved) return;
+      dataRef.current = { ...dataRef.current, ...saved };
+      setData(dataRef.current);
+    });
   }, []);
 
-  const update = (fn: (d: Stored) => Stored) =>
-    setData(prev => {
-      const next = fn(prev);
-      AsyncStorage.setItem(KEY, JSON.stringify(next)).catch(e => console.warn('Nie udało się zapisać muzyki', e));
-      return next;
-    });
+  const update = (fn: (d: Stored) => Stored) => {
+    dataRef.current = fn(dataRef.current);
+    setData(dataRef.current);
+    musicStore.save(dataRef.current);
+  };
 
   const addItem = (name: string, url: string) => {
     const item: MusicItem = {

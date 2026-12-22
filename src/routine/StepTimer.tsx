@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Vibration } from 'react-native';
 import notifee, { AndroidImportance, TriggerType } from '@notifee/react-native';
+import { nextTickDelay } from './timer';
 import { INK, YELLOW, WHITE, LINE } from '../theme';
+import { pad } from '../shared/dates';
 
 const CHANNEL = 'step-timer';
 const AUTO_NEXT_DELAY = 3000;
 const tabular = ['tabular-nums' as const];
-const pad = (n: number) => String(n).padStart(2, '0');
 
 export function formatLeft(ms: number) {
   const sec = Math.ceil(Math.abs(ms) / 1000) * (ms < 0 ? -1 : 1);
@@ -63,12 +64,16 @@ export default function StepTimer({ minutes, title, nextTitle, autoNext, onAutoN
   const over = left <= 0;
 
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 250);
     return () => {
-      clearInterval(t);
       cancel(notifId);
     };
   }, []);
+
+  useEffect(() => {
+    if (endsAt === null) return;
+    const t = setTimeout(() => setNow(Date.now()), nextTickDelay(autoAt ?? endsAt, Date.now()));
+    return () => clearTimeout(t);
+  }, [now, endsAt, autoAt]);
 
   useEffect(() => {
     if (endsAt !== null) schedule(notifId, endsAt, title, nextTitle);
@@ -95,17 +100,20 @@ export default function StepTimer({ minutes, title, nextTitle, autoNext, onAutoN
     setAutoAt(null);
   };
   const resume = () => {
+    setNow(Date.now());
     const base = Date.now() + pausedLeft;
     if (pausedLeft > 0) rang.current = false;
     setEndsAt(base);
   };
   const addMinute = () => {
+    setNow(Date.now());
     rang.current = false;
     setAutoAt(null);
     if (running) setEndsAt(Math.max(endsAt!, Date.now()) + 60000);
     else setPausedLeft(p => Math.max(0, p) + 60000);
   };
   const reset = () => {
+    setNow(Date.now());
     rang.current = false;
     setAutoAt(null);
     setPausedLeft(total);

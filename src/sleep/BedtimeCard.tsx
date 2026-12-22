@@ -4,7 +4,8 @@ import { INK, YELLOW, PAPER, WHITE, MUTED, LINE } from '../theme';
 import { useAlarms } from '../alarm/AlarmProvider';
 import OptionWheel from '../ui/OptionWheel';
 import { useBedtime } from './BedtimeProvider';
-import { currentNight, hm, sleepLabel } from './bedtime';
+import { currentNight, hm, sleepLabel, wakeDay } from './bedtime';
+import { useMinute } from '../shared/useTicking';
 import { formatDuration } from '../alarm/time';
 
 const SLEEP_OPTIONS = Array.from({ length: 17 }, (_, i) => 6 * 60 + i * 15).map(m => ({ value: m, label: sleepLabel(m) }));
@@ -99,10 +100,10 @@ export function BedtimeRow() {
   );
 }
 
-export function EveningCard({ onWriteNote }: { onWriteNote: () => void }) {
+export function EveningCard({ onWriteNote }: { onWriteNote: (day: string) => void }) {
   const { settings } = useBedtime();
   const { alarms } = useAlarms();
-  const now = new Date();
+  const now = new Date(useMinute());
   const night = currentNight(alarms, settings, now);
   if (!settings.enabled || !night) return null;
   const toBed = night.bedtime.getTime() - now.getTime();
@@ -125,7 +126,7 @@ export function EveningCard({ onWriteNote }: { onWriteNote: () => void }) {
             : `Za ${formatDuration(toBed)} — tak prześpisz ${sleepLabel(settings.sleepMinutes)}.`}
         </Text>
       </View>
-      <TouchableOpacity style={s.cardButton} onPress={onWriteNote} activeOpacity={0.8}>
+      <TouchableOpacity style={s.cardButton} onPress={() => onWriteNote(wakeDay(night))} activeOpacity={0.8}>
         <Text style={s.cardButtonText}>Zapisz coś na jutro</Text>
       </TouchableOpacity>
     </View>

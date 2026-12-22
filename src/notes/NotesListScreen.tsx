@@ -7,13 +7,13 @@ import { INK, YELLOW, PAPER, WHITE, MUTED, LINE } from '../theme';
 import { Note, dayLabel, todayKey, useNotes } from './NotesProvider';
 import { plainText } from './markdown';
 import { openTodayNote } from './today';
+import { pad } from '../shared/dates';
 
 const WEEKDAYS = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'];
 const MONTHS = [
   'stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca',
   'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia',
 ];
-const pad = (n: number) => String(n).padStart(2, '0');
 
 export function noteTitle(body: string) {
   const first = body.split('\n').find(l => plainText(l).trim() !== '');

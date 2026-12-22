@@ -23,13 +23,10 @@ import { carrierLabel } from './status';
 import { tripTitle } from './TripStatusList';
 import { useApiKeys } from '../settings/KeysProvider';
 import { KeysLink } from '../settings/ApiKeysSection';
+import { dayKey } from '../shared/dates';
 
 const PL: Record<string, string> = { ą: 'a', ć: 'c', ę: 'e', ł: 'l', ń: 'n', ó: 'o', ś: 's', ź: 'z', ż: 'z' };
 const norm = (s: string) => s.toLowerCase().replace(/[ąćęłńóśźż]/g, c => PL[c]).trim();
-const today = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
 
 function FlowScreen({ title, onCancel, children }: { title: string; onCancel: () => void; children: React.ReactNode }) {
   const bottomInset = useSafeAreaInsets().bottom;
@@ -146,7 +143,7 @@ function AddTrain({ plkKey, onDone, onCancel }: { plkKey: string; onDone: () => 
     if (!from || !to) return;
     setTrains(null);
     setErr(null);
-    trainsBetween(from.id, to.id, today(), plkKey)
+    trainsBetween(from.id, to.id, dayKey(), plkKey)
       .then(list => setTrains(list.filter(t => t.departureDay === 0)))
       .catch(e => setErr(e?.message ?? 'Nie udało się pobrać rozkładu'));
   }, [from?.id, to?.id]);

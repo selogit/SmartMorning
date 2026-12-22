@@ -1,11 +1,11 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createStore, isRecord } from '../shared/store';
 import notifee, { AndroidImportance, TriggerType } from '@notifee/react-native';
 import { useAlarms } from '../alarm/AlarmProvider';
-import { BedtimeSettings, DEFAULT_BEDTIME, hm, nightId, sleepLabel, upcomingNights } from './bedtime';
+import { BedtimeSettings, DEFAULT_BEDTIME, nightId, reminderText, remindersSignature, upcomingNights } from './bedtime';
 
-const KEY = 'bedtime';
+const bedtimeStore = createStore<Partial<BedtimeSettings>>('bedtime', 'ustawienia snu', isRecord);
 const CHANNEL = 'bedtime';
 const PREFIX = 'bedtime-';
 
@@ -30,12 +30,10 @@ export function BedtimeProvider({ children }: { children: React.ReactNode }) {
   const lastPlan = useRef('');
 
   useEffect(() => {
-    AsyncStorage.getItem(KEY)
-      .then(raw => {
-        if (raw) setSettingsState({ ...DEFAULT_BEDTIME, ...JSON.parse(raw) });
-      })
-      .catch(e => console.warn('Nie udało się wczytać ustawień snu', e))
-      .finally(() => setLoaded(true));
+    bedtimeStore.loadOrNull().then(saved => {
+      if (saved) setSettingsState({ ...DEFAULT_BEDTIME, ...saved });
+      setLoaded(true);
+    });
     const sub = AppState.addEventListener('change', s => {
       if (s === 'active') setTick(t => t + 1);
     });
@@ -44,13 +42,13 @@ export function BedtimeProvider({ children }: { children: React.ReactNode }) {
 
   const setSettings = (s: BedtimeSettings) => {
     setSettingsState(s);
-    AsyncStorage.setItem(KEY, JSON.stringify(s)).catch(e => console.warn('Nie udało się zapisać ustawień snu', e));
+    bedtimeStore.save(s);
   };
 
   useEffect(() => {
     if (!loaded || !alarmsLoaded) return;
     const nights = settings.enabled ? upcomingNights(alarms, settings) : [];
-    const signature = nights.map(n => `${nightId(n)}@${n.remindAt.getTime()}`).join('|');
+    const signature = remindersSignature(nights, settings);
     if (signature === lastPlan.current) return;
 
     (async () => {
@@ -71,8 +69,7 @@ export function BedtimeProvider({ children }: { children: React.ReactNode }) {
           await notifee.createTriggerNotification(
             {
               id: nightId(n),
-              title: `Pora szykować się do snu — połóż się o ${hm(n.bedtime)}`,
-              body: `Pobudka o ${hm(n.wake)} (${n.alarm.label}). Tak prześpisz ${sleepLabel(settings.sleepMinutes)}.`,
+              ...reminderText(n, settings),
               data: { type: 'bedtime' },
               android: { channelId, pressAction: { id: 'default' } },
             },

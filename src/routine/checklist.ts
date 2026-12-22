@@ -9,6 +9,7 @@ export interface ChecklistState {
 }
 
 export const norm = (s: string) => s.trim().toLowerCase();
+const identity = (s: string) => norm(s).replace(/ \(\d+% szans na opady\)$/, '');
 
 export function stateForDay(stored: ChecklistState | null, day: string): ChecklistState {
   return stored && stored.date === day ? stored : { date: day, checked: {} };
@@ -16,13 +17,13 @@ export function stateForDay(stored: ChecklistState | null, day: string): Checkli
 
 export function toggleItem(state: ChecklistState, tileId: string, item: string): ChecklistState {
   const list = state.checked[tileId] ?? [];
-  const has = list.some(i => norm(i) === norm(item));
-  const next = has ? list.filter(i => norm(i) !== norm(item)) : [...list, item];
+  const has = list.some(i => identity(i) === identity(item));
+  const next = has ? list.filter(i => identity(i) !== identity(item)) : [...list, item];
   return { ...state, checked: { ...state.checked, [tileId]: next } };
 }
 
 export function isChecked(state: ChecklistState, tileId: string, item: string) {
-  return (state.checked[tileId] ?? []).some(i => norm(i) === norm(item));
+  return (state.checked[tileId] ?? []).some(i => identity(i) === identity(item));
 }
 
 export function weatherItems(f: Forecast | null, items: string[]): string[] {

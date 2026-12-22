@@ -30,9 +30,9 @@ import StepTimer from './StepTimer';
 import ChecklistStep from './ChecklistStep';
 import KitchenStep from '../kitchen/KitchenStep';
 import { openMusic, serviceLabel } from '../music/services';
+import { pad } from '../shared/dates';
 
 const tabular = ['tabular-nums' as const];
-const pad = (n: number) => String(n).padStart(2, '0');
 
 function openTile(tile: RoutineTile) {
   const info = kindInfo(tile.kind);

@@ -123,3 +123,25 @@ describe('planForDate (wybór planu na dziś)', () => {
     expect(planForDate([work], sunday)?.name).toBe('Praca');
   });
 });
+
+describe('nieudany odczyt nie kasuje planów', () => {
+  it('po błędzie odczytu plan domyślny nie zastępuje zapisanych planów', async () => {
+    await savePlans([emptyRoutine('Mój plan', [1])]);
+    const before = await storage.getItem('routines');
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const read = jest.spyOn(storage, 'getItem').mockRejectedValue(new Error('dysk'));
+    const shown = await loadPlans();
+    await savePlans(shown);
+    read.mockRestore();
+    warn.mockRestore();
+    expect(await storage.getItem('routines')).toBe(before);
+  });
+
+  it('uszkodzone plany zostają w kopii', async () => {
+    await storage.setItem('routines', '[{"name":"ucię');
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    await savePlans(await loadPlans());
+    warn.mockRestore();
+    expect(await storage.getItem('routines-backup')).toBe('[{"name":"ucię');
+  });
+});

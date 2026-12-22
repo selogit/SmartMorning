@@ -1,10 +1,9 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createStore, isRecord } from '../shared/store';
 import { FeedKey, TopicId, fetchFeed, mergeFeeds } from './api';
 import { NewsItem } from './rss';
 
-const KEY = 'news';
 const STALE_MS = 30 * 60 * 1000;
 export const MAX_KEYWORDS = 5;
 
@@ -32,6 +31,7 @@ interface NewsContextValue {
 
 const DEFAULT_SETTINGS: NewsSettings = { digestTopics: ['top', 'NATION', 'WORLD'], keywords: [] };
 
+const newsStore = createStore<{ settings?: Partial<NewsSettings>; feeds?: Partial<Record<FeedKey, Feed>> }>('news', 'wiadomości', isRecord);
 const NewsContext = createContext<NewsContextValue | null>(null);
 
 export function useNews() {
@@ -60,9 +60,7 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
   const persist = (s: NewsSettings, f: Partial<Record<FeedKey, Feed>>) => {
     const keep = new Set(digestKeysOf(s));
     const cached = Object.fromEntries(Object.entries(f).filter(([k]) => keep.has(k as FeedKey)));
-    AsyncStorage.setItem(KEY, JSON.stringify({ settings: s, feeds: cached })).catch(e =>
-      console.warn('Nie udało się zapisać wiadomości', e)
-    );
+    newsStore.save({ settings: s, feeds: cached });
   };
 
   const refresh = useCallback(async (key: FeedKey, force = false) => {
@@ -95,25 +93,19 @@ export function NewsProvider({ children }: { children: React.ReactNode }) {
   );
 
   useEffect(() => {
-    AsyncStorage.getItem(KEY)
-      .then(raw => {
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        if (parsed?.settings) {
-          const s = { ...DEFAULT_SETTINGS, ...parsed.settings };
-          settingsRef.current = s;
-          setSettingsState(s);
-        }
-        if (parsed?.feeds) {
-          feedsRef.current = parsed.feeds;
-          setFeeds(parsed.feeds);
-        }
-      })
-      .catch(e => console.warn('Nie udało się wczytać wiadomości', e))
-      .finally(() => {
-        setLoaded(true);
-        refreshDigest();
-      });
+    newsStore.loadOrNull().then(saved => {
+      if (saved?.settings) {
+        const s = { ...DEFAULT_SETTINGS, ...saved.settings };
+        settingsRef.current = s;
+        setSettingsState(s);
+      }
+      if (saved?.feeds) {
+        feedsRef.current = saved.feeds;
+        setFeeds(saved.feeds);
+      }
+      setLoaded(true);
+      refreshDigest();
+    });
     const sub = AppState.addEventListener('change', st => {
       if (st === 'active') refreshDigest();
     });

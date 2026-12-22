@@ -3,8 +3,8 @@ import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'rea
 import { INK, YELLOW, WHITE, MUTED, DANGER, LINE } from '../theme';
 import { useTransit } from './TransitProvider';
 import { StatusTone, Trip } from './types';
+import { pad } from '../shared/dates';
 
-const pad = (n: number) => String(n).padStart(2, '0');
 const hm = (ms: number) => `${pad(new Date(ms).getHours())}:${pad(new Date(ms).getMinutes())}`;
 
 const TONE_BG: Record<StatusTone, string> = { ok: '#2E7D32', late: '#E8A100', bad: DANGER, unknown: '#55554F' };

@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createStore, isRecord } from '../shared/store';
 import { Routine, RoutineTile, TileSize } from './types';
 import { kindInfo, TileKind } from './tileKinds';
 
@@ -73,25 +73,24 @@ const normalizePlan = (r: Partial<Routine> & { links?: LegacyLink[] }, i: number
   startAfterAlarm: r.startAfterAlarm ?? true,
 });
 
-const PLANS_KEY = 'routines';
-const LEGACY_KEY = 'routine';
+const isPlanList = (value: unknown) => Array.isArray(value) && value.every(isRecord);
+
+const plansStore = createStore<Partial<Routine>[]>('routines', 'plany dnia', isPlanList);
+const legacyStore = createStore<Partial<Routine>>('routine', 'stary plan dnia', isRecord);
 
 export async function loadPlans(): Promise<Routine[]> {
   try {
-    const raw = await AsyncStorage.getItem(PLANS_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed.map(normalizePlan);
-    }
-    const legacy = await AsyncStorage.getItem(LEGACY_KEY);
-    if (legacy) return [normalizePlan(JSON.parse(legacy), 0)];
-  } catch (e) {
-    console.warn('Nie udało się wczytać planów', e);
+    const saved = await plansStore.load();
+    if (saved?.length) return saved.map(normalizePlan);
+    const legacy = await legacyStore.load();
+    if (legacy) return [normalizePlan(legacy, 0)];
+  } catch {
+    return [defaultRoutine()];
   }
   return [defaultRoutine()];
 }
 
-export const savePlans = (plans: Routine[]) => AsyncStorage.setItem(PLANS_KEY, JSON.stringify(plans));
+export const savePlans = (plans: Routine[]) => plansStore.save(plans);
 
 export const planForDate = (plans: Routine[], date: Date = new Date()): Routine | undefined =>
   plans.find(p => p.days.includes(date.getDay())) ?? plans[0];

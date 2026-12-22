@@ -1,4 +1,5 @@
 import { Fetch, GEMINI_MODELS, GeminiError, extractText, firstCandidate, post, sanitize, shouldTryNextModel } from '../kitchen/gemini';
+import { pad } from '../shared/dates';
 
 const TIMEOUT_MS = 30000;
 const MAX_QUESTION = 300;
@@ -32,7 +33,6 @@ export interface AskOptions {
   now?: Date;
 }
 
-const pad = (n: number) => String(n).padStart(2, '0');
 
 export function systemPrompt(now: Date): string {
   const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;

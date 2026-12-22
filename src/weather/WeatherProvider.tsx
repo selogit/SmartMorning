@@ -1,11 +1,10 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createStore, isRecord } from '../shared/store';
 import { Forecast, WeatherPlace } from './types';
 import { fetchForecast } from './api';
 import { useApiKeys } from '../settings/KeysProvider';
 
-const KEY = 'weather';
 const STALE_MS = 30 * 60 * 1000;
 
 interface Stored {
@@ -23,6 +22,7 @@ interface WeatherContextValue extends Stored {
   apiKey?: string;
 }
 
+const weatherStore = createStore<Stored & { apiKey?: string }>('weather', 'pogoda', isRecord);
 const WeatherContext = createContext<WeatherContextValue | null>(null);
 
 export function useWeather() {
@@ -46,7 +46,7 @@ export function WeatherProvider({ children }: { children: React.ReactNode }) {
   const persist = (next: Stored) => {
     dataRef.current = next;
     setData(next);
-    AsyncStorage.setItem(KEY, JSON.stringify(next)).catch(e => console.warn('Nie udało się zapisać pogody', e));
+    weatherStore.save(next);
   };
 
   const refresh = useCallback(async (force = false) => {
@@ -76,19 +76,15 @@ export function WeatherProvider({ children }: { children: React.ReactNode }) {
   refreshRef.current = refresh;
 
   useEffect(() => {
-    AsyncStorage.getItem(KEY)
-      .then(raw => {
-        if (raw) {
-          const { apiKey: _k, ...parsed } = JSON.parse(raw) as Stored & { apiKey?: string };
-          dataRef.current = parsed;
-          setData(parsed);
-        }
-      })
-      .catch(e => console.warn('Nie udało się wczytać pogody', e))
-      .finally(() => {
-        setLoaded(true);
-        refresh();
-      });
+    weatherStore.loadOrNull().then(saved => {
+      if (saved) {
+        const { apiKey: _k, ...stored } = saved;
+        dataRef.current = stored;
+        setData(stored);
+      }
+      setLoaded(true);
+      refresh();
+    });
 
     const sub = AppState.addEventListener('change', s => {
       if (s === 'active') refresh();

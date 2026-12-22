@@ -1,5 +1,10 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AppState } from 'react-native';
+import { addDaysKey, dayKey as todayKey, pad } from '../shared/dates';
+import { debounced } from '../shared/debounce';
+import { createStore, isList } from '../shared/store';
+
+export { addDaysKey, todayKey };
 
 export interface Note {
   id: string;
@@ -19,7 +24,8 @@ interface NotesContextValue {
   setShowOn: (id: string, day: string | undefined) => void;
 }
 
-const KEY = 'notes';
+const notesStore = createStore<Note[]>('notes', 'notatki', isList);
+const SAVE_DELAY_MS = 400;
 const NotesContext = createContext<NotesContextValue | null>(null);
 
 export function useNotes() {
@@ -27,15 +33,6 @@ export function useNotes() {
   if (!ctx) throw new Error('useNotes musi być użyte wewnątrz <NotesProvider>');
   return ctx;
 }
-
-export const todayKey = (d = new Date()) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-
-export const addDaysKey = (days: number, from = new Date()) => {
-  const d = new Date(from);
-  d.setDate(d.getDate() + days);
-  return todayKey(d);
-};
 
 const SHORT_WEEKDAYS = ['nd', 'pn', 'wt', 'śr', 'czw', 'pt', 'sb'];
 
@@ -49,7 +46,7 @@ export function dayLabel(key: string) {
   if (key === addDaysKey(1)) return 'jutro';
   if (key === addDaysKey(-1)) return 'wczoraj';
   const d = keyToDate(key);
-  return `${SHORT_WEEKDAYS[d.getDay()]} ${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}`;
+  return `${SHORT_WEEKDAYS[d.getDay()]} ${pad(d.getDate())}.${pad(d.getMonth() + 1)}`;
 }
 
 export const notesForDay = (notes: Note[], key: string) =>
@@ -62,39 +59,50 @@ const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slic
 export function NotesProvider({ children }: { children: React.ReactNode }) {
   const [notes, setNotes] = useState<Note[]>([]);
   const [loaded, setLoaded] = useState(false);
-  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const notesRef = useRef<Note[]>([]);
+  const loadedRef = useRef(false);
+  const [saver] = useState(() => debounced((next: Note[]) => void notesStore.save(next), SAVE_DELAY_MS));
 
   useEffect(() => {
-    AsyncStorage.getItem(KEY)
-      .then(raw => {
-        if (raw) setNotes(JSON.parse(raw));
-      })
-      .catch(e => console.warn('Nie udało się wczytać notatek', e))
-      .finally(() => setLoaded(true));
-  }, []);
+    notesStore.loadOrNull().then(saved => {
+      const written = notesRef.current;
+      notesRef.current = [...written, ...(saved ?? [])];
+      loadedRef.current = true;
+      setNotes(notesRef.current);
+      setLoaded(true);
+      if (written.length) saver.call(notesRef.current);
+    });
+    const sub = AppState.addEventListener('change', state => {
+      if (state !== 'active') saver.flush();
+    });
+    return () => {
+      sub.remove();
+      saver.flush();
+    };
+  }, [saver]);
 
-  useEffect(() => {
-    if (!loaded) return;
-    if (saveTimer.current) clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => {
-      AsyncStorage.setItem(KEY, JSON.stringify(notes)).catch(e => console.warn('Nie udało się zapisać notatek', e));
-    }, 400);
-  }, [notes, loaded]);
+  const commit = (change: (prev: Note[]) => Note[]) => {
+    notesRef.current = change(notesRef.current);
+    setNotes(notesRef.current);
+    if (!loadedRef.current) return;
+    saver.call(notesRef.current);
+    if (AppState.currentState !== 'active') saver.flush();
+  };
 
   const createNote = (body = '', dayKey?: string): Note => {
     const now = Date.now();
     const note: Note = { id: newId(), body, createdAt: now, updatedAt: now, dayKey };
-    setNotes(prev => [note, ...prev]);
+    commit(prev => [note, ...prev]);
     return note;
   };
 
   const updateNote = (id: string, body: string) =>
-    setNotes(prev => prev.map(n => (n.id === id && n.body !== body ? { ...n, body, updatedAt: Date.now() } : n)));
+    commit(prev => prev.map(n => (n.id === id && n.body !== body ? { ...n, body, updatedAt: Date.now() } : n)));
 
-  const deleteNote = (id: string) => setNotes(prev => prev.filter(n => n.id !== id));
+  const deleteNote = (id: string) => commit(prev => prev.filter(n => n.id !== id));
 
   const setShowOn = (id: string, day: string | undefined) =>
-    setNotes(prev => prev.map(n => (n.id === id ? { ...n, showOn: day } : n)));
+    commit(prev => prev.map(n => (n.id === id ? { ...n, showOn: day } : n)));
 
   return (
     <NotesContext.Provider value={{ notes, loaded, createNote, updateNote, deleteNote, setShowOn }}>

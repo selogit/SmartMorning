@@ -1,4 +1,4 @@
-export const pad = (n: number) => n.toString().padStart(2, '0');
+export { pad } from '../shared/dates';
 
 export const parseTime = (time: string): [number, number] => {
   const [h, m] = time.split(':').map(Number);

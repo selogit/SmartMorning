@@ -23,9 +23,9 @@ import { codeInfo } from './codes';
 import { adviceFor, hhmm, morningWindow, round } from './advice';
 import { WeatherPlace } from './types';
 import { KeysLink } from '../settings/ApiKeysSection';
+import { pad } from '../shared/dates';
 
 const WEEKDAYS = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'];
-const pad = (n: number) => String(n).padStart(2, '0');
 
 const placeLabel = (p: WeatherPlace) => [p.admin1, p.country].filter(Boolean).join(', ');
 

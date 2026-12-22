@@ -1,3 +1,4 @@
+import { request, rethrowAbort } from '../shared/http';
 import { KitchenPrefs, Recipe } from './types';
 
 const BASE = 'https://generativelanguage.googleapis.com/v1beta/models/';
@@ -170,25 +171,30 @@ export function errorFor(status: number, body: any): GeminiError {
 
 export type Fetch = typeof fetch;
 
-export async function post(model: string, key: string, body: object, timeoutMs: number, fetchImpl: Fetch) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+const readGemini = async (res: Response): Promise<any> => {
+  const json = await res.json().catch(rethrowAbort);
+  if (!res.ok) throw errorFor(res.status, json);
+  return json;
+};
+
+const asGeminiError = (e: unknown) => (e instanceof GeminiError ? e : new GeminiError('Brak połączenia z Gemini', 'network'));
+
+export async function post(model: string, key: string, body: object, timeoutMs: number, fetchImpl: Fetch): Promise<any> {
   try {
-    const res = await fetchImpl(`${BASE}${model}:generateContent`, {
-      method: 'POST',
-      headers: { 'x-goog-api-key': key.trim(), 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-      signal: controller.signal,
-    });
-    const json = await res.json().catch(() => null);
-    if (!res.ok) throw errorFor(res.status, json);
-    return json;
-  } catch (e: any) {
-    if (e instanceof GeminiError) throw e;
-    if (e?.name === 'AbortError') throw new GeminiError('Gemini nie odpowiada — sprawdź internet', 'network');
-    throw new GeminiError('Brak połączenia z Gemini', 'network');
-  } finally {
-    clearTimeout(timer);
+    return await request(
+      `${BASE}${model}:generateContent`,
+      {
+        timeoutMs,
+        fetchImpl,
+        onTimeout: () => new GeminiError('Gemini nie odpowiada — sprawdź internet', 'network'),
+        method: 'POST',
+        headers: { 'x-goog-api-key': key.trim(), 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      },
+      readGemini
+    );
+  } catch (e) {
+    throw asGeminiError(e);
   }
 }
 
@@ -233,20 +239,19 @@ export async function readFridgePhoto(key: string, base64: string, mimeType = 'i
 }
 
 export async function checkGeminiKey(key: string, fetchImpl: Fetch = fetch): Promise<string> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 10000);
   try {
-    const res = await fetchImpl(`${BASE}${GEMINI_MODELS[0]}`, {
-      headers: { 'x-goog-api-key': key.trim() },
-      signal: controller.signal,
-    });
-    const json = await res.json().catch(() => null);
-    if (!res.ok) throw errorFor(res.status, json);
+    const json = await request(
+      `${BASE}${GEMINI_MODELS[0]}`,
+      {
+        timeoutMs: 10000,
+        fetchImpl,
+        onTimeout: () => new GeminiError('Brak połączenia z Gemini', 'network'),
+        headers: { 'x-goog-api-key': key.trim() },
+      },
+      readGemini
+    );
     return `Klucz działa (${json?.displayName ?? GEMINI_MODELS[0]})`;
-  } catch (e: any) {
-    if (e instanceof GeminiError) throw e;
-    throw new GeminiError('Brak połączenia z Gemini', 'network');
-  } finally {
-    clearTimeout(timer);
+  } catch (e) {
+    throw asGeminiError(e);
   }
 }

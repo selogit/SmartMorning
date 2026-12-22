@@ -1,5 +1,5 @@
 import { useTheme } from '../themeRuntime';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, StatusBar, SafeAreaView, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -10,14 +10,14 @@ import { describeChallenge } from '../challenges/challenges';
 import { useRoutine } from '../routine/RoutineProvider';
 import { orderedChain, scheduleTimes } from '../routine/chain';
 import { kindInfo } from '../routine/tileKinds';
-import { notesForDay, todayKey, useNotes } from '../notes/NotesProvider';
+import { notesForDay, useNotes } from '../notes/NotesProvider';
 import { plainText } from '../notes/markdown';
 import { noteTitle } from '../notes/NotesListScreen';
 import { openTodayNote } from '../notes/today';
 import WeatherCard from '../weather/WeatherCard';
 import NewsCard from '../news/NewsCard';
 import { EveningCard } from '../sleep/BedtimeCard';
-import { addDaysKey } from '../notes/NotesProvider';
+import { useDayKey, useMinute } from '../shared/useTicking';
 
 const WEEKDAYS = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'];
 const MONTHS = [
@@ -29,37 +29,82 @@ const tabular = ['tabular-nums' as const];
 const greetingFor = (h: number) =>
   h < 5 ? 'Dobranoc' : h < 12 ? 'Dzień dobry' : h < 18 ? 'Miłego dnia' : 'Dobry wieczór';
 
-export default function DashboardScreen() {
-  const { accent } = useTheme();
-  const bottomInset = useSafeAreaInsets().bottom;
+function Clock() {
+  const now = new Date(useMinute());
+  return (
+    <>
+      <View style={styles.clockCell}>
+        <Text style={styles.clock} numberOfLines={1} adjustsFontSizeToFit>
+          {pad(now.getHours())}:{pad(now.getMinutes())}
+        </Text>
+      </View>
+      <View style={styles.greetingCell}>
+        <Text style={styles.greeting}>{greetingFor(now.getHours())}</Text>
+        <Text style={styles.date}>
+          {WEEKDAYS[now.getDay()]}, {now.getDate()} {MONTHS[now.getMonth()]}
+        </Text>
+      </View>
+    </>
+  );
+}
+
+function NextAlarmCard() {
   const { alarms } = useAlarms();
-  const [now, setNow] = useState(() => new Date());
-
-  useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), 10000);
-    return () => clearInterval(t);
-  }, []);
-
+  const minute = useMinute();
   const next = useMemo(() => {
+    const now = new Date(minute);
     const upcoming = alarms
       .filter(a => a.enabled)
       .map(alarm => ({ alarm, at: nextAlarmDate(alarm.time, alarm.days, now) }))
       .sort((a, b) => a.at.getTime() - b.at.getTime());
     return upcoming[0] ?? null;
-  }, [alarms, now]);
+  }, [alarms, minute]);
+  const challengeText = next ? describeChallenge(next.alarm.challenge) : null;
 
+  return (
+    <TouchableOpacity style={styles.nextCard} activeOpacity={0.8} onPress={() => router.push('/alarm')}>
+      <View style={styles.nextHeader}>
+        <Text style={styles.nextHeaderText}>Najbliższy alarm</Text>
+        <Text style={styles.nextHeaderArrow}>→</Text>
+      </View>
+      {next ? (
+        <View style={styles.nextBody}>
+          <Text style={styles.nextTime}>{next.alarm.time}</Text>
+          <View style={styles.nextInfo}>
+            <Text style={styles.nextIn}>za {formatDuration(next.at.getTime() - minute)}</Text>
+            <Text style={styles.nextLabel} numberOfLines={1}>
+              {next.alarm.label} · {daysLabel(next.alarm.days)}
+            </Text>
+            {challengeText && (
+              <Text style={styles.nextChallenge} numberOfLines={1}>
+                {challengeText}
+              </Text>
+            )}
+          </View>
+        </View>
+      ) : (
+        <View style={styles.nextBody}>
+          <Text style={styles.nextEmpty}>Brak aktywnych alarmów — dotknij, aby ustawić pobudkę.</Text>
+        </View>
+      )}
+    </TouchableOpacity>
+  );
+}
+
+export default function DashboardScreen() {
+  const { accent } = useTheme();
+  const bottomInset = useSafeAreaInsets().bottom;
+  const today = useDayKey();
   const { todayPlan: routine } = useRoutine();
   const chain = useMemo(() => orderedChain(routine), [routine]);
   const times = useMemo(() => scheduleTimes(chain), [chain]);
   const { notes, createNote, setShowOn } = useNotes();
-  const todayNotes = useMemo(() => notesForDay(notes, todayKey(now)), [notes, now]);
+  const todayNotes = useMemo(() => notesForDay(notes, today), [notes, today]);
 
   const newNote = () => {
     const note = createNote('');
     router.push(`/notes/${note.id}?edit=1`);
   };
-
-  const challengeText = next ? describeChallenge(next.alarm.challenge) : null;
 
   return (
     <SafeAreaView style={styles.container} key={accent}>
@@ -67,17 +112,7 @@ export default function DashboardScreen() {
 
       <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: 32 + bottomInset }]}>
         <View style={styles.hero}>
-          <View style={styles.clockCell}>
-            <Text style={styles.clock} numberOfLines={1} adjustsFontSizeToFit>
-              {pad(now.getHours())}:{pad(now.getMinutes())}
-            </Text>
-          </View>
-          <View style={styles.greetingCell}>
-            <Text style={styles.greeting}>{greetingFor(now.getHours())}</Text>
-            <Text style={styles.date}>
-              {WEEKDAYS[now.getDay()]}, {now.getDate()} {MONTHS[now.getMonth()]}
-            </Text>
-          </View>
+          <Clock />
           <TouchableOpacity
             style={styles.settingsCell}
             onPress={() => router.push('/settings')}
@@ -91,9 +126,9 @@ export default function DashboardScreen() {
         </View>
 
         <EveningCard
-          onWriteNote={() => {
+          onWriteNote={day => {
             const note = createNote('# Na jutro\n\n- [ ] ');
-            setShowOn(note.id, addDaysKey(1));
+            setShowOn(note.id, day);
             router.push(`/notes/${note.id}?edit=1`);
           }}
         />
@@ -107,33 +142,7 @@ export default function DashboardScreen() {
           <Text style={styles.askArrow}>→</Text>
         </TouchableOpacity>
 
-
-        <TouchableOpacity style={styles.nextCard} activeOpacity={0.8} onPress={() => router.push('/alarm')}>
-          <View style={styles.nextHeader}>
-            <Text style={styles.nextHeaderText}>Najbliższy alarm</Text>
-            <Text style={styles.nextHeaderArrow}>→</Text>
-          </View>
-          {next ? (
-            <View style={styles.nextBody}>
-              <Text style={styles.nextTime}>{next.alarm.time}</Text>
-              <View style={styles.nextInfo}>
-                <Text style={styles.nextIn}>za {formatDuration(next.at.getTime() - now.getTime())}</Text>
-                <Text style={styles.nextLabel} numberOfLines={1}>
-                  {next.alarm.label} · {daysLabel(next.alarm.days)}
-                </Text>
-                {challengeText && (
-                  <Text style={styles.nextChallenge} numberOfLines={1}>
-                    {challengeText}
-                  </Text>
-                )}
-              </View>
-            </View>
-          ) : (
-            <View style={styles.nextBody}>
-              <Text style={styles.nextEmpty}>Brak aktywnych alarmów — dotknij, aby ustawić pobudkę.</Text>
-            </View>
-          )}
-        </TouchableOpacity>
+        <NextAlarmCard />
 
         <View style={styles.sectionBar}>
           <Text style={styles.sectionTitle}>Notatki na dziś</Text>

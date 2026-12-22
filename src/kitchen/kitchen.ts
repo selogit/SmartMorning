@@ -1,9 +1,9 @@
 import { GeminiError, normalizeItems, suggestRecipes } from './gemini';
 import { matchLocal } from './localRecipes';
+import { dayKey } from '../shared/dates';
 import { KitchenPrefs, KitchenResult, Recipe, RecipeSource } from './types';
 
-export const dayKey = (d = new Date()) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export { dayKey };
 
 export function inputKey(fridge: string[], prefs: KitchenPrefs, maxMinutes: number): string {
   const items = [...fridge].map(i => i.toLowerCase().trim()).sort();
@@ -45,11 +45,13 @@ export interface RecipeQuery {
 
 export async function getRecipes(q: RecipeQuery): Promise<{ recipes: Recipe[]; source: RecipeSource; notice?: string }> {
   const local = (notice?: string) => {
-    const recipes = matchLocal(q.fridge, { maxMinutes: q.maxMinutes, count: q.prefs.count, diet: q.prefs.diet, exclude: q.exclude });
+    const recipes = matchLocal(q.fridge, { maxMinutes: q.maxMinutes, count: q.prefs.count, diet: q.prefs.diet, avoid: q.prefs.avoid, exclude: q.exclude });
+    const caution = q.prefs.avoid?.trim() ? 'Pominięte składniki rozpoznaję po nazwie, więc sprawdź przepis.' : '';
+    const shown = [notice, caution].filter(Boolean).join(' ') || undefined;
     return {
       recipes,
       source: 'local' as const,
-      notice: recipes.length ? notice : `${notice ? `${notice} ` : ''}Nic z wbudowanej listy nie pasuje — dodaj więcej produktów.`.trim(),
+      notice: recipes.length ? shown : `${notice ? `${notice} ` : ''}Nic z wbudowanej listy nie pasuje — dodaj więcej produktów.`.trim(),
     };
   };
 

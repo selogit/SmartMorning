@@ -11,10 +11,12 @@ import { TransitProvider } from "../transit/TransitProvider";
 import { WeatherProvider } from "../weather/WeatherProvider";
 import { PAPER } from "../theme";
 import { ThemeProvider } from "../themeRuntime";
+import StorageNotice from "../ui/StorageNotice";
 
 export default function RootLayout() {
   return (
     <ThemeProvider>
+      <StorageNotice />
       <KeysProvider>
         <RoutineProvider>
           <NotesProvider>

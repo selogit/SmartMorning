@@ -31,7 +31,7 @@ export default function ChecklistSettings({ items, onChange, weatherHints, onWea
   return (
     <View>
       {items.map((item, i) => (
-        <View key={`${i}-${item}`} style={s.row}>
+        <View key={i} style={s.row}>
           <TextInput
             style={s.itemInput}
             value={item}

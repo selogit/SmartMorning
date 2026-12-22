@@ -1,3 +1,5 @@
+import { request } from '../shared/http';
+
 const BASE = 'https://pdp-api.plk-sa.pl/api/v1';
 const TIMEOUT_MS = 15000;
 
@@ -37,28 +39,25 @@ export interface PlkDisruption {
 
 export class PlkError extends Error {}
 
-async function get(path: string, params: Record<string, string | number | boolean | undefined>, key: string) {
+async function get(path: string, params: Record<string, string | number | boolean | undefined>, key: string): Promise<any> {
   const qs = Object.entries(params)
     .filter(([, v]) => v !== undefined && v !== '')
     .map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`)
     .join('&');
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-  try {
-    const res = await fetch(`${BASE}${path}${qs ? `?${qs}` : ''}`, {
+  return request(
+    `${BASE}${path}${qs ? `?${qs}` : ''}`,
+    {
+      timeoutMs: TIMEOUT_MS,
+      onTimeout: () => new PlkError('Serwer PLK nie odpowiada'),
       headers: { 'X-API-Key': key.trim(), Accept: 'application/json' },
-      signal: controller.signal,
-    });
-    if (res.status === 401 || res.status === 403) throw new PlkError('Klucz PLK jest nieprawidłowy albo nieaktywny');
-    if (res.status === 429) throw new PlkError('Wyczerpany limit zapytań PLK — spróbuj za chwilę');
-    if (!res.ok) throw new PlkError(`PLK odpowiedziało błędem (HTTP ${res.status})`);
-    return await res.json();
-  } catch (e: any) {
-    if (e?.name === 'AbortError') throw new PlkError('Serwer PLK nie odpowiada');
-    throw e;
-  } finally {
-    clearTimeout(timer);
-  }
+    },
+    async res => {
+      if (res.status === 401 || res.status === 403) throw new PlkError('Klucz PLK jest nieprawidłowy albo nieaktywny');
+      if (res.status === 429) throw new PlkError('Wyczerpany limit zapytań PLK — spróbuj za chwilę');
+      if (!res.ok) throw new PlkError(`PLK odpowiedziało błędem (HTTP ${res.status})`);
+      return res.json();
+    }
+  );
 }
 
 const hhmm = (t?: string | null) => (t ? t.slice(0, 5) : undefined);

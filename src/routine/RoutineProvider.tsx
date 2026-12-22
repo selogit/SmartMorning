@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
+import { debounced } from '../shared/debounce';
 import { Routine } from './types';
 import { emptyRoutine, loadPlans, planForDate, savePlans } from './storage';
 
@@ -24,13 +25,14 @@ export function useRoutine() {
   return ctx;
 }
 
+const SAVE_DELAY_MS = 400;
 const PLACEHOLDER: Routine = { id: 'loading', name: 'Plan dnia', days: [], tiles: [], startAfterAlarm: true };
 
 export function RoutineProvider({ children }: { children: React.ReactNode }) {
   const [plans, setPlans] = useState<Routine[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [day, setDay] = useState(() => new Date().getDay());
-  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [saver] = useState(() => debounced((next: Routine[]) => void savePlans(next), SAVE_DELAY_MS));
 
   useEffect(() => {
     loadPlans().then(p => {
@@ -39,24 +41,20 @@ export function RoutineProvider({ children }: { children: React.ReactNode }) {
     });
     const sub = AppState.addEventListener('change', s => {
       if (s === 'active') setDay(new Date().getDay());
+      else saver.flush();
     });
     const t = setInterval(() => setDay(new Date().getDay()), 60000);
     return () => {
       sub.remove();
       clearInterval(t);
+      saver.flush();
     };
-  }, []);
+  }, [saver]);
 
   useEffect(() => {
     if (!loaded) return;
-    if (saveTimer.current) clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => {
-      savePlans(plans).catch(e => console.warn('Nie udało się zapisać planów', e));
-    }, 400);
-    return () => {
-      if (saveTimer.current) clearTimeout(saveTimer.current);
-    };
-  }, [plans, loaded]);
+    saver.call(plans);
+  }, [plans, loaded, saver]);
 
   const updatePlan = (id: string, update: Update) =>
     setPlans(prev => prev.map(p => (p.id === id ? (typeof update === 'function' ? update(p) : update) : p)));

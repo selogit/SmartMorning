@@ -10,6 +10,7 @@ import {
   StatusBar,
   Platform,
   Alert,
+  AppState,
   Modal,
   Pressable,
   TextStyle,
@@ -19,6 +20,7 @@ import BackArrow from '../ui/BackArrow';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { INK, YELLOW, PAPER, WHITE, MUTED, DANGER, LINE } from '../theme';
+import { debounced } from '../shared/debounce';
 import { addDaysKey, dayLabel, todayKey, useNotes } from './NotesProvider';
 import MarkdownView from './MarkdownView';
 import { noteTitle } from './NotesListScreen';
@@ -55,6 +57,8 @@ const TOOLS: ToolButton[] = [
   { type: 'block', kind: 'quote', label: '❝' },
 ];
 
+const COMMIT_DELAY_MS = 400;
+
 export default function NoteEditorScreen() {
   const bottomInset = useSafeAreaInsets().bottom;
   const { id, edit } = useLocalSearchParams<{ id: string; edit?: string }>();
@@ -70,6 +74,7 @@ export default function NoteEditorScreen() {
   const bodyRef = useRef(body);
   bodyRef.current = body;
   const deleted = useRef(false);
+  const [pending] = useState(() => debounced((text: string) => updateNote(id, text), COMMIT_DELAY_MS));
 
   const initialised = useRef(!!note);
   useEffect(() => {
@@ -86,16 +91,20 @@ export default function NoteEditorScreen() {
     return () => clearTimeout(t);
   }, [forcedSel]);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', state => {
+      if (state !== 'active') pending.flush();
+    });
+    return () => {
+      sub.remove();
+      pending.flush();
       if (!deleted.current && bodyRef.current.trim() === '') deleteNote(id);
-    },
-    []
-  );
+    };
+  }, []);
 
   const commit = (text: string) => {
     setBody(text);
-    updateNote(id, text);
+    pending.call(text);
   };
 
   const apply = (res: EditResult) => {
@@ -132,6 +141,7 @@ export default function NoteEditorScreen() {
         style: 'destructive',
         onPress: () => {
           deleted.current = true;
+          pending.cancel();
           deleteNote(id);
           goBack();
         },

@@ -70,3 +70,13 @@ describe('weatherItems', () => {
     expect(weatherItems(forecast([{ temp: 15, precipProb: 5 }]), [])).toEqual([]);
   });
 });
+
+describe('parasol a zmiana prognozy', () => {
+  it('odhaczony parasol zostaje odhaczony, gdy zmieni się procent', () => {
+    const before = weatherItems(forecast([{ temp: 10, precipProb: 45 }]), [])[0];
+    const after = weatherItems(forecast([{ temp: 10, precipProb: 60 }]), [])[0];
+    const s = toggleItem(empty, 't1', before);
+    expect(isChecked(s, 't1', after)).toBe(true);
+    expect(isChecked(toggleItem(s, 't1', after), 't1', before)).toBe(false);
+  });
+});

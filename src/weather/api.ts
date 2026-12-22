@@ -1,3 +1,4 @@
+import { request, rethrowAbort } from '../shared/http';
 import { Forecast, WeatherPlace } from './types';
 
 const TIMEOUT_MS = 10000;
@@ -5,23 +6,12 @@ const TIMEOUT_MS = 10000;
 const host = (base: string, apiKey?: string) => (apiKey ? `https://customer-${base}` : `https://${base}`);
 const keyParam = (apiKey?: string) => (apiKey ? `&apikey=${encodeURIComponent(apiKey)}` : '');
 
-async function getJson(url: string) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-  try {
-    const res = await fetch(url, { signal: controller.signal });
-    const json = await res.json().catch(() => null);
-    if (!res.ok || json?.error) {
-      throw new Error(json?.reason ?? `Błąd serwera pogody (HTTP ${res.status})`);
-    }
+const getJson = (url: string) =>
+  request(url, { timeoutMs: TIMEOUT_MS, onTimeout: () => new Error('Serwer pogody nie odpowiada') }, async res => {
+    const json = await res.json().catch(rethrowAbort);
+    if (!res.ok || json?.error) throw new Error(json?.reason ?? `Błąd serwera pogody (HTTP ${res.status})`);
     return json;
-  } catch (e: any) {
-    if (e?.name === 'AbortError') throw new Error('Serwer pogody nie odpowiada');
-    throw e;
-  } finally {
-    clearTimeout(timer);
-  }
-}
+  });
 
 export async function searchPlaces(query: string, apiKey?: string): Promise<WeatherPlace[]> {
   const url =

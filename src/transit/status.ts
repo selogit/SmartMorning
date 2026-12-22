@@ -1,8 +1,9 @@
 import { PlannedTrain, PlkDisruption, TrainLive } from './plk';
 import { ZtmDeparture, ZtmVehicle } from './ztm';
 import { StatusTone, TrainTrip, TripStatus, ZtmTrip } from './types';
+import { pad } from '../shared/dates';
 
-export const pad = (n: number) => String(n).padStart(2, '0');
+export { pad };
 const toMin = (hhmm: string) => {
   const [h, m] = hhmm.split(':').map(Number);
   return h * 60 + m;

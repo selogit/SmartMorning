@@ -1,23 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createStore, isRecord } from '../shared/store';
+import { dayKey } from '../shared/dates';
 import { INK, YELLOW, WHITE, LINE } from '../theme';
 import { useWeather } from '../weather/WeatherProvider';
-import { todayKey } from '../notes/NotesProvider';
 import { RoutineTile } from './types';
 import { ChecklistState, DEFAULT_CHECKLIST, isChecked, stateForDay, toggleItem, weatherItems } from './checklist';
 
-const KEY = 'checklist-state';
+const checklistStore = createStore<ChecklistState>('checklist-state', 'odhaczenia', isRecord, { cacheOnly: true });
 const tabular = ['tabular-nums' as const];
 
 export default function ChecklistStep({ tile }: { tile: RoutineTile }) {
   const { forecast } = useWeather();
-  const [state, setState] = useState<ChecklistState>(() => stateForDay(null, todayKey()));
+  const [state, setState] = useState<ChecklistState>(() => stateForDay(null, dayKey()));
 
   useEffect(() => {
-    AsyncStorage.getItem(KEY)
-      .then(raw => setState(stateForDay(raw ? JSON.parse(raw) : null, todayKey())))
-      .catch(() => {});
+    checklistStore.loadOrNull().then(saved => setState(stateForDay(saved, dayKey())));
   }, []);
 
   const base = tile.checklist ?? DEFAULT_CHECKLIST;
@@ -27,9 +25,9 @@ export default function ChecklistStep({ tile }: { tile: RoutineTile }) {
   const all = items.length > 0 && done === items.length;
 
   const toggle = (item: string) => {
-    const next = toggleItem(stateForDay(state, todayKey()), tile.id, item);
+    const next = toggleItem(stateForDay(state, dayKey()), tile.id, item);
     setState(next);
-    AsyncStorage.setItem(KEY, JSON.stringify(next)).catch(() => {});
+    checklistStore.save(next);
   };
 
   return (

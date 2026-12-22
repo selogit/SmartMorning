@@ -1,3 +1,5 @@
+import { request } from '../shared/http';
+
 const BASE = 'https://dane.um.warszawa.pl/api/action/';
 const TIMEOUT_MS = 15000;
 
@@ -27,30 +29,26 @@ export interface ZtmVehicle {
   at: number;
 }
 
-async function call(action: string, token: string, body?: object): Promise<any> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-  try {
-    const res = await fetch(BASE + action, {
+const call = (action: string, token: string, body?: object): Promise<any> =>
+  request(
+    BASE + action,
+    {
+      timeoutMs: TIMEOUT_MS,
+      onTimeout: () => new ZtmError('Serwer miasta nie odpowiada'),
       method: 'POST',
       headers: { Authorization: token.trim(), 'Content-Type': 'application/json', Accept: 'application/json' },
       body: body ? JSON.stringify(body) : undefined,
-      signal: controller.signal,
-    });
-    if (res.status === 401 || res.status === 403) throw new ZtmError('Klucz ZTM jest nieprawidłowy (potrzebny klucz z dane.um.warszawa.pl)');
-    if (!res.ok) throw new ZtmError(`Serwer miasta odpowiedział błędem (HTTP ${res.status})`);
-    const j = await res.json();
-    if (j && !Array.isArray(j) && (j.result === 'false' || j.result === false) && j.error) {
-      throw new ZtmError(`Serwer miasta: ${String(j.error)}`);
+    },
+    async res => {
+      if (res.status === 401 || res.status === 403) throw new ZtmError('Klucz ZTM jest nieprawidłowy (potrzebny klucz z dane.um.warszawa.pl)');
+      if (!res.ok) throw new ZtmError(`Serwer miasta odpowiedział błędem (HTTP ${res.status})`);
+      const j = await res.json();
+      if (j && !Array.isArray(j) && (j.result === 'false' || j.result === false) && j.error) {
+        throw new ZtmError(`Serwer miasta: ${String(j.error)}`);
+      }
+      return j;
     }
-    return j;
-  } catch (e: any) {
-    if (e?.name === 'AbortError') throw new ZtmError('Serwer miasta nie odpowiada');
-    throw e;
-  } finally {
-    clearTimeout(timer);
-  }
-}
+  );
 
 export function rowsToRecords(body: any): Record<string, string | null>[] {
   const rows: any[] = Array.isArray(body) ? body : Array.isArray(body?.result) ? body.result : body?.values ? [body] : [];
@@ -135,8 +133,12 @@ export function parseVehicles(body: any): ZtmVehicle[] {
 
 export const isTramLine = (line: string) => /^\d{1,2}$/.test(line.trim());
 
-export async function vehicles(line: string, token: string) {
-  return parseVehicles(await call('get_ztm_lokalizacja_pojazdow', token, { type: isTramLine(line) ? 2 : 1 })).filter(
-    v => v.line === line.trim()
-  );
-}
+export type VehicleType = 1 | 2;
+
+export const vehicleType = (line: string): VehicleType => (isTramLine(line) ? 2 : 1);
+
+export const fleet = async (type: VehicleType, token: string) =>
+  parseVehicles(await call('get_ztm_lokalizacja_pojazdow', token, { type }));
+
+export const vehicles = async (line: string, token: string) =>
+  (await fleet(vehicleType(line), token)).filter(v => v.line === line.trim());
